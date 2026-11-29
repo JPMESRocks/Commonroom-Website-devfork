@@ -11101,7 +11101,9 @@ html.dark-mode .post-card-date {
 .weekly-checkin-cat-choices .weekly-checkin-choice { position:relative; display:block; width:100%; padding:4px; border:1px solid #e2c5b9; border-radius:14px; background:#fff8f1; color:#765047; cursor:pointer; box-sizing:border-box; }
 .weekly-checkin-cat-choices .weekly-checkin-choice:hover, .weekly-checkin-cat-choices .weekly-checkin-choice:focus-visible { background:#f3ddd3; box-shadow:0 0 0 2px #c98f82; outline:none; }
 .weekly-checkin-cat-choices .weekly-checkin-choice.is-suggested-choice { box-shadow:0 0 0 2px #c98f82; }
-.weekly-checkin-cat-choices .weekly-checkin-choice > img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; }
+.weekly-checkin-cat-choices .weekly-checkin-choice > img { display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:10px; background:#f6ede6; }
+.weekly-checkin-cat-choices .weekly-checkin-choice-label { display:block; margin:6px 3px 2px; font-size:14px; font-weight:700; line-height:1.2; }
+.weekly-checkin-preview .weekly-checkin-choice-label { font-size:11px; }
 .weekly-checkin-cat-choices .weekly-checkin-choice-result { display:flex; align-items:center; gap:5px; margin:5px 3px 2px; }
 .weekly-checkin-cat-choices .weekly-checkin-choice-result i { flex:1; height:5px; border-radius:8px; background:#f0ddd5; overflow:hidden; }
 .weekly-checkin-cat-choices .weekly-checkin-choice-result b { display:block; height:100%; background:#c98f82; }
@@ -12241,7 +12243,7 @@ body:has(.public-checkin-page) .floating-contact-links { position:relative; righ
 .weekly-checkin-choice-result b { display:block; height:100%; border-radius:999px; background:#c98f82; }
 .weekly-checkin-choice-result small { flex:0 0 18px; color:#765d52; font-size:10px; text-align:right; }
 .room-public-checkin-mini .weekly-checkin-choices a { display:block; min-width:0; padding:3px; border-radius:10px; font-size:10px; line-height:1.15; }
-.room-public-checkin-mini .weekly-checkin-choices a img { display:block; width:100%; max-width:90px; max-height:90px; margin:0 auto; aspect-ratio:1; border-radius:7px; object-fit:cover; }
+.room-public-checkin-mini .weekly-checkin-choices a img { display:block; width:100%; max-width:90px; max-height:90px; margin:0 auto; aspect-ratio:1; border-radius:7px; object-fit:contain; background:#f6ede6; }
 .landing-public-checkin-preview { flex:1 1 auto; min-height:0; height:100%; overflow:hidden; }
 .landing-public-checkin-preview .weekly-checkin { display:flex; width:100%; height:100%; min-height:0; flex-direction:column; margin:0; padding:clamp(12px,2vw,20px); overflow:hidden; }
 .landing-public-checkin-preview .weekly-checkin-heading { gap:10px; }

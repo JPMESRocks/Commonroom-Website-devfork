@@ -972,6 +972,25 @@ def public_checkin():
 
 
 CHECKIN_CHOICES = [
+    ('plan_fight', 'Fight the deadline'),
+    ('plan_best', 'Do my best'),
+    ('plan_awesome', 'Declare victory early'),
+    ('plan_smile', 'Smile through the chaos'),
+    ('plan_sideeye', 'Side-eye my to-do list'),
+    ('plan_nap', 'Nap first'),
+    ('plan_vibes', 'Follow the vibes'),
+]
+CHECKIN_QUESTION = "What's your very scientific plan for this week?"
+CHECKIN_IMAGES = {
+    'plan_fight': 'sunday-checkin-dogs/dog-4.png',
+    'plan_best': 'sunday-checkin-dogs/dog-2.png',
+    'plan_awesome': 'sunday-checkin-dogs/dog-1.png',
+    'plan_smile': 'sunday-checkin-dogs/dog-7.png',
+    'plan_sideeye': 'sunday-checkin-dogs/dog-3.png',
+    'plan_nap': 'sunday-checkin-dogs/dog-5.png',
+    'plan_vibes': 'sunday-checkin-dogs/dog-6.png',
+}
+CHECKIN_LEGACY_CHOICES = [
     ('cat_1', 'Angry and ready to fight'),
     ('cat_2', 'Doing my best'),
     ('cat_3', 'Awesome'),
@@ -979,18 +998,6 @@ CHECKIN_CHOICES = [
     ('cat_5', 'Tired or skeptical'),
     ('cat_6', 'I need sleep'),
     ('cat_7', 'Happy and curious'),
-]
-CHECKIN_QUESTION = "Which cat describes this week's mood best?"
-CHECKIN_IMAGES = {
-    'cat_1': 'sunday-checkin-cats/cat-1.png',
-    'cat_2': 'sunday-checkin-cats/cat-2.png',
-    'cat_3': 'sunday-checkin-cats/cat-3.png',
-    'cat_4': 'sunday-checkin-cats/cat-4.png',
-    'cat_5': 'sunday-checkin-cats/cat-5.png',
-    'cat_6': 'sunday-checkin-cats/cat-6.png',
-    'cat_7': 'sunday-checkin-cats/cat-7.png',
-}
-CHECKIN_LEGACY_CHOICES = [
     ('listening', 'A listening ear'),
     ('advice', 'Practical advice'),
     ('encouragement', 'A little encouragement'),
@@ -1003,20 +1010,15 @@ CHECKIN_LEGACY_CHOICES = [
 
 
 def _weekly_checkin_week_key(now=None):
-    """Return the Sunday-starting week used by the public check-in poll."""
+    """Keep this poll separate from earlier check-ins in the same Sunday week."""
     now = now or datetime.now(timezone.utc)
     sunday = now.date() - timedelta(days=(now.weekday() + 1) % 7)
-    return f'sunday-{sunday.isoformat()}'
+    return f's2-{sunday.isoformat()}'
 
 
 def _weekly_checkin_week_keys(now=None):
-    """Include the legacy ISO key so responses recorded before the Sunday reset remain visible."""
-    now = now or datetime.now(timezone.utc)
-    sunday_date = now.date() - timedelta(days=(now.weekday() + 1) % 7)
-    sunday_datetime = datetime.combine(sunday_date, datetime.min.time(), tzinfo=timezone.utc)
-    sunday_key = _weekly_checkin_week_key(now)
-    legacy_keys = {now.strftime('%G-W%V'), sunday_datetime.strftime('%G-W%V')}
-    return tuple(dict.fromkeys((sunday_key, *legacy_keys)))
+    """Only responses to the current question count toward this poll."""
+    return (_weekly_checkin_week_key(now),)
 
 
 def _weekly_checkin_context():
