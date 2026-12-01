@@ -5,6 +5,7 @@ new test phase feedback has been submitted on CommonRoom.
 Category: {{ category }}
 Type: {{ feedback_type }}
 Follow-up allowed: {{ "yes" if allow_follow_up else "no" }}
+Follow-up contact: {{ follow_up_contact if allow_follow_up and follow_up_contact else "Not provided" }}
 
 Submitted by:
 {% if is_authenticated and user %}

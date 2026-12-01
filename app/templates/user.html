@@ -202,6 +202,22 @@
 </div>
 {% endif %}
 
+{% if not viewing_admin_demo and current_user.is_authenticated and user != current_user %}
+<section class="experience-feedback-card profile-experience-feedback" data-experience-feedback="profile">
+  <span class="post-feedback-kicker">A QUICK QUESTION</span>
+  <h2>What would make starting a chat easier?</h2>
+  <div class="experience-feedback-followups">
+    <button type="button" data-experience-feedback-follow-up="words">I do not know what to say</button>
+    <button type="button" data-experience-feedback-follow-up="profile_info">I need more information about the profile</button>
+    <button type="button" data-experience-feedback-follow-up="privacy">I want more clarity about privacy</button>
+    <button type="button" data-experience-feedback-follow-up="sign_in">Signing up or signing in got in the way</button>
+    <button type="button" data-experience-feedback-follow-up="other">Something else</button>
+  </div>
+  <p class="experience-feedback-thanks" data-experience-feedback-thanks hidden>Thank you. Your answer helps me improve CommonRoom.</p>
+  <p class="experience-feedback-error" data-experience-feedback-error hidden>That did not save. Please try again.</p>
+</section>
+{% endif %}
+
 <section class="profile-posts-panel profile-activity-panel">
   <div class="profile-activity-heading">
     <div>
@@ -297,4 +313,5 @@
 {% block scripts %}
 {{ super() }}
 <script src="{{ url_for('static', filename='chat_request_compose.js') }}"></script>
+<script src="{{ url_for('static', filename='experience_feedback.js') }}"></script>
 {% endblock %}

@@ -94,7 +94,7 @@ def create_app(config_name):
         admin_demo_mode = is_admin_demo_mode()
 
         visit_purpose_survey = None
-        survey_endpoints = {'main.analytics', 'main.admin_sunday_checkins', 'auth.login', 'auth.register'}
+        survey_endpoints = {'main.analytics', 'main.admin_sunday_checkins', 'main.post', 'main.onboarding', 'auth.login', 'auth.register'}
         if request.endpoint not in survey_endpoints and not (request.endpoint or '').startswith('static'):
             now = datetime.now(timezone.utc)
             survey_user_id = current_user.id if current_user.is_authenticated else None

@@ -385,6 +385,39 @@ What I would like to talk about:
     </div>
   </section>
 
+  <section id="onboarding-feedback" class="onboarding-feedback" data-onboarding-feedback aria-labelledby="onboarding-feedback-title">
+    <span class="onboarding-feedback-kicker">ONE QUICK QUESTION</span>
+    <h2 id="onboarding-feedback-title">What would you still like to understand better?</h2>
+    <p>A quick tap helps me make this introduction clearer. No account needed.</p>
+    <form method="post" action="{{ url_for('main.onboarding_feedback') }}" class="onboarding-feedback-choices" data-onboarding-feedback-choice{% if onboarding_feedback %} hidden{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="step" value="choice">
+      <fieldset class="onboarding-feedback-profile">
+        <legend>Do you already have a CommonRoom profile? <span>(optional)</span></legend>
+        <label><input type="radio" name="profile_status" value="yes"> Yes, I have a profile</label>
+        <label><input type="radio" name="profile_status" value="no"> No, not yet</label>
+      </fieldset>
+      <button type="submit" name="choice" value="clear">Nothing, I'm ready</button>
+      <button type="submit" name="choice" value="privacy">How anonymity works</button>
+      <button type="submit" name="choice" value="posts">Posts and replies</button>
+      <button type="submit" name="choice" value="matching">Finding people and chats</button>
+      <button type="submit" name="choice" value="signin">Why sign-in is needed</button>
+      <button type="submit" name="choice" value="other">Something else</button>
+    </form>
+    <p class="onboarding-feedback-thanks" role="status"{% if not onboarding_feedback %} hidden{% endif %}>Thank you. Your answer helps me improve this guide.</p>
+    <details class="onboarding-feedback-detail" data-onboarding-feedback-detail{% if not onboarding_feedback or onboarding_feedback.choice == 'clear' or onboarding_feedback.detail %} hidden{% endif %}>
+      <summary>Add a detail (optional)</summary>
+      <form method="post" action="{{ url_for('main.onboarding_feedback') }}" data-onboarding-feedback-detail-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step" value="detail">
+        <label for="onboarding-feedback-text">What would help you understand it better?</label>
+        <textarea id="onboarding-feedback-text" name="detail" rows="3" maxlength="600" required placeholder="A sentence is enough."></textarea>
+        <button type="submit">Send detail</button>
+      </form>
+    </details>
+    <p class="onboarding-feedback-error" role="alert" hidden>That did not save. Please try again.</p>
+  </section>
+
   <section class="onboarding-ending" aria-labelledby="onboarding-before-you-go">
     <p class="onboarding-ending-kicker">One last thing</p>
     <h2 id="onboarding-before-you-go">Before you run off…</h2>
@@ -402,4 +435,5 @@ What I would like to talk about:
 {% block scripts %}
 {{ super() }}
 <script src="{{ url_for('static', filename='tag_search_widget.js') }}"></script>
+<script src="{{ url_for('static', filename='onboarding_feedback.js') }}" defer></script>
 {% endblock %}

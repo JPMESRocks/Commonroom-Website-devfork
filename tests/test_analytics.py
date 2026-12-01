@@ -283,6 +283,52 @@ class AnalyticsTestCase(unittest.TestCase):
         )
         self.assertEqual(onboarding['visit_count'], 0)
 
+    def test_vmp_link_has_its_own_acquisition_segment_and_comparison(self):
+        admin = self._create_user('admin@ethz.ch', 'admin-user')
+        self._add_visit(
+            'index', '/', 'vmp-home', 'vmp-session', 5,
+            acquisition_source='vmp',
+            acquisition_medium='referral',
+        )
+        self._add_visit(
+            'onboarding', '/onboarding', 'vmp-onboarding', 'vmp-session', 4,
+            acquisition_source='vmp',
+            acquisition_medium='referral',
+        )
+        self._add_visit(
+            'index', '/', 'vmp-legacy-home', 'vmp-legacy-session', 3,
+            acquisition_source='vmp',
+            acquisition_medium='referral',
+            acquisition_campaign='vmp_website',
+        )
+        self._add_visit(
+            'index', '/', 'direct-home', 'direct-session', 2,
+            acquisition_source='direct',
+            acquisition_medium='direct',
+        )
+        db.session.commit()
+
+        all_visits = _build_analytics_snapshot('24h')
+        vmp_visits = _build_analytics_snapshot('24h', 'vmp_website')
+
+        self.assertEqual(all_visits['visit_timeline']['total_visits'], 4)
+        self.assertEqual(vmp_visits['visit_timeline']['total_visits'], 3)
+        self.assertEqual(all_visits['acquisition_stats']['total_sessions'], 3)
+        self.assertEqual(all_visits['acquisition_stats']['source_groups'], [
+            {'label': 'VMP website', 'count': 2, 'percent': 66.7},
+            {'label': 'Other sources', 'count': 1, 'percent': 33.3},
+        ])
+        self.assertEqual(vmp_visits['acquisition_stats']['total_sessions'], 2)
+
+        self.client.post('/auth/login', data={'email': admin.email, 'password': 'Password123'})
+        dashboard = self.client.get('/analytics?range=24h')
+        export = self.client.get('/analytics/export.csv?dataset=acquisition&range=24h')
+
+        self.assertIn(b'https://commonroom.ch/?utm_source=vmp&amp;utm_medium=referral', dashboard.data)
+        self.assertNotIn(b'utm_campaign=', dashboard.data)
+        self.assertIn(b'VMP versus other sources,VMP website,2,66.7', export.data)
+        self.assertIn(b'VMP versus other sources,Other sources,1,33.3', export.data)
+
     def test_protected_action_funnel_tracks_completion_without_identifiers(self):
         user = self._create_user('member@ethz.ch', 'member-user')
 

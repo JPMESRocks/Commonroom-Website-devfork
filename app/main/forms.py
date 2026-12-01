@@ -1,3 +1,5 @@
+import re
+
 from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, TextAreaField, BooleanField, SelectField, SelectMultipleField, RadioField
 from wtforms.widgets import ListWidget, CheckboxInput
@@ -103,6 +105,12 @@ class FeedbackForm(FlaskForm):
         validators=[DataRequired()],
     )
     allow_follow_up = BooleanField("You may follow up with me if something is unclear.")
+    follow_up_contact = StringField(
+        "Your CommonRoom username or an email address",
+        filters=[lambda value: value.strip() if value else value],
+        validators=[Length(max=254)],
+        render_kw={"placeholder": "your-username or name@example.com", "maxlength": 254},
+    )
     message = TextAreaField(
         "Your feedback",
         validators=[DataRequired(), Length(10, 3000)],
@@ -111,6 +119,17 @@ class FeedbackForm(FlaskForm):
         },
     )
     submit = SubmitField("Send feedback")
+
+    def validate_follow_up_contact(self, field):
+        if not self.allow_follow_up.data:
+            return
+        contact = field.data or ''
+        if not contact:
+            raise ValidationError('Please enter a username or email address so I can follow up.')
+        if '@' in contact:
+            Email(message='Please enter a valid email address or your username.')(self, field)
+        elif len(contact) > 64 or not re.fullmatch(r'[A-Za-z0-9_.-]+', contact):
+            raise ValidationError('Please enter your CommonRoom username or a valid email address.')
 
 
 class EditProfileForm(FlaskForm):

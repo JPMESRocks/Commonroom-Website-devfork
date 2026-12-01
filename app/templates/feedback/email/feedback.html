@@ -5,7 +5,8 @@
 <p>
   <strong>Category:</strong> {{ category }}<br>
   <strong>Type:</strong> {{ feedback_type }}<br>
-  <strong>Follow-up allowed:</strong> {{ "yes" if allow_follow_up else "no" }}
+  <strong>Follow-up allowed:</strong> {{ "yes" if allow_follow_up else "no" }}<br>
+  <strong>Follow-up contact:</strong> {{ follow_up_contact if allow_follow_up and follow_up_contact else "Not provided" }}
 </p>
 
 <p>

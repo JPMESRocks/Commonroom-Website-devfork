@@ -138,6 +138,31 @@
     {% endif %}
   </div>
   <div class="posts-feed-column">
+<aside id="post-feedback-missing" class="post-feedback-card post-feedback-missing" data-post-feedback-missing aria-labelledby="post-feedback-missing-title">
+    <div class="post-feedback-copy">
+        <span class="post-feedback-kicker">HELP SHAPE COMMONROOM</span>
+        <h2 id="post-feedback-missing-title">What's missing here?</h2>
+        <p>If something feels unclear or you hoped to find something else, tell me in a sentence. No account needed.</p>
+    </div>
+    {% if post_feedback_missing %}
+    <p class="post-feedback-thanks" role="status">Thank you for telling me. Your note was saved.</p>
+    {% else %}
+    <details class="post-feedback-disclosure">
+        <summary>Tell me what's missing</summary>
+        <form method="post" action="{{ url_for('main.post_page_feedback') }}" data-post-feedback-form="missing">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="kind" value="missing">
+            <input type="hidden" name="step" value="submit">
+            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+            <label class="sr-only" for="post-feedback-missing-text">What were you hoping to find?</label>
+            <textarea id="post-feedback-missing-text" name="message" rows="2" maxlength="600" required placeholder="What were you hoping to find?"></textarea>
+            <button type="submit">Send feedback</button>
+        </form>
+    </details>
+    <p class="post-feedback-thanks" role="status" hidden>Thank you for telling me. Your note was saved.</p>
+    {% endif %}
+    <p class="post-feedback-error" role="alert" hidden>That did not save. Please try again.</p>
+</aside>
 <ul class="posts post-page-list">
     {% for post in posts %}
     <li id="post-{{ post.id }}" class="post{% if post.is_starter %} post-starter{% endif %}{% if post.is_starter and post.body.startswith('Sunday Check-in') %} post-sunday-checkin{% endif %}">
@@ -302,6 +327,48 @@
             </div>
         </div>
     </li>
+    {% if pagination.page == 1 and (loop.index == 3 or (loop.last and loop.length < 3)) %}
+    <li id="post-feedback-question" class="post-feedback-card post-feedback-question" data-post-feedback-question>
+        <span class="post-feedback-kicker">A QUICK QUESTION</span>
+        <h2>What are you here for today?</h2>
+        <p>One tap helps me make this space more useful. No account needed.</p>
+        <form method="post" action="{{ url_for('main.post_page_feedback') }}" class="post-feedback-choices" data-post-feedback-form="start"{% if post_feedback_reason %} hidden{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="kind" value="reason">
+            <input type="hidden" name="step" value="start">
+            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+            <button type="submit" name="choice" value="reading">I'm here to read</button>
+            <button type="submit" name="choice" value="might_post">I might share something</button>
+            <button type="submit" name="choice" value="paused">I wanted to post, but paused</button>
+            <button type="submit" name="choice" value="missing">I haven't found what I need</button>
+        </form>
+        <div class="post-feedback-followups">
+            <form method="post" action="{{ url_for('main.post_page_feedback') }}" data-post-feedback-form="followup" data-post-feedback-choice="reading"{% if not post_feedback_reason or post_feedback_reason.choice != 'reading' or post_feedback_reason.follow_up or post_feedback_reason.message %} hidden{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="reason"><input type="hidden" name="step" value="followup"><input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <h3>Have you found something helpful or interesting?</h3>
+                <div class="post-feedback-choices"><button type="submit" name="follow_up" value="yes">Yes</button><button type="submit" name="follow_up" value="a_little">A little</button><button type="submit" name="follow_up" value="not_yet">Not yet</button></div>
+            </form>
+            <form method="post" action="{{ url_for('main.post_page_feedback') }}" data-post-feedback-form="followup" data-post-feedback-choice="might_post"{% if not post_feedback_reason or post_feedback_reason.choice != 'might_post' or post_feedback_reason.follow_up or post_feedback_reason.message %} hidden{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="reason"><input type="hidden" name="step" value="followup"><input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <h3>What would make sharing easier?</h3>
+                <div class="post-feedback-choices"><button type="submit" name="follow_up" value="examples">An example or prompt</button><button type="submit" name="follow_up" value="privacy">More privacy clarity</button><button type="submit" name="follow_up" value="replies">Knowing someone might reply</button><button type="submit" name="follow_up" value="time">I just need time</button><button type="submit" name="follow_up" value="other">Something else</button></div>
+            </form>
+            <form method="post" action="{{ url_for('main.post_page_feedback') }}" data-post-feedback-form="followup" data-post-feedback-choice="paused"{% if not post_feedback_reason or post_feedback_reason.choice != 'paused' or post_feedback_reason.follow_up or post_feedback_reason.message %} hidden{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="reason"><input type="hidden" name="step" value="followup"><input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <h3>What made you pause?</h3>
+                <div class="post-feedback-choices"><button type="submit" name="follow_up" value="words">I don't know what to write</button><button type="submit" name="follow_up" value="privacy">I'm unsure about privacy</button><button type="submit" name="follow_up" value="replies">I'm unsure anyone will reply</button><button type="submit" name="follow_up" value="login">I don't want to sign in now</button><button type="submit" name="follow_up" value="other">Something else</button></div>
+            </form>
+            <form method="post" action="{{ url_for('main.post_page_feedback') }}" data-post-feedback-form="followup" data-post-feedback-choice="missing"{% if not post_feedback_reason or post_feedback_reason.choice != 'missing' or post_feedback_reason.message %} hidden{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="reason"><input type="hidden" name="step" value="followup"><input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <label for="post-feedback-hoped-for">What were you hoping to find?</label>
+                <textarea id="post-feedback-hoped-for" name="message" rows="2" maxlength="600" required placeholder="A topic, a kind of post, or something else…"></textarea>
+                <button type="submit" class="post-feedback-send">Send feedback</button>
+            </form>
+        </div>
+        <p class="post-feedback-thanks" role="status"{% if not post_feedback_reason or (not post_feedback_reason.follow_up and not post_feedback_reason.message) %} hidden{% endif %}>Thank you. Your answer helps me improve CommonRoom.</p>
+        <p class="post-feedback-error" role="alert" hidden>That did not save. Please try again.</p>
+    </li>
+    {% endif %}
     {% else %}
     <li class="post">
         <div class="post-content">
@@ -325,6 +392,7 @@
 {% block scripts %}
 {{ super() }}
 <script src="{{ url_for('static', filename='tag_search_widget.js') }}"></script>
+<script src="{{ url_for('static', filename='post_feedback.js') }}" defer></script>
 <script>
 var postUpdateBanner = document.querySelector('[data-post-update-banner]');
 if (postUpdateBanner) {

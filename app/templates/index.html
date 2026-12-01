@@ -9,6 +9,7 @@
   <header class="room-dashboard-heading">
     <h1>Your CommonRoom</h1>
     <span class="room-dashboard-mode">{% if current_user.is_authenticated %}Your room{% else %}Visitor mode{% endif %}</span>
+    <span class="room-dashboard-open-source room-dashboard-header-note">Open source · Built by an ETH student for ETH students only</span>
   </header>
 
   <section class="landing-feature-explorer room-dashboard-explorer" aria-label="Explore CommonRoom">
@@ -211,7 +212,6 @@
   </section>
 
   <p class="room-dashboard-note">You can read public posts without an account.</p>
-  <p class="room-dashboard-note room-dashboard-open-source">Open source · Built by an ETH student for ETH students only</p>
 </main>
 
 <dialog class="room-founder-panel" id="room-founder-panel" aria-labelledby="room-founder-title">

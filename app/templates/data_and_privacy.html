@@ -126,6 +126,27 @@
     </details>
   </section>
 
+  <section class="experience-feedback-card privacy-experience-feedback" data-experience-feedback="privacy">
+    <span class="post-feedback-kicker">A QUICK QUESTION</span>
+    <h2>Do you have any privacy concerns?</h2>
+    <p>Your answer is anonymous and helps me make this explanation clearer.</p>
+    <div class="experience-feedback-start" data-experience-feedback-start>
+      <button type="button" data-experience-feedback-choice="yes">Yes</button>
+      <button type="button" data-experience-feedback-choice="no">No</button>
+    </div>
+    <div class="experience-feedback-followups" data-experience-feedback-followups hidden>
+      <h3>What are you concerned about?</h3>
+      <button type="button" data-experience-feedback-follow-up="visibility">What other students can see</button>
+      <button type="button" data-experience-feedback-follow-up="anonymity">How anonymous my account is</button>
+      <button type="button" data-experience-feedback-follow-up="storage">How data is stored or deleted</button>
+      <button type="button" data-experience-feedback-follow-up="chat">Chat messages or contact emails</button>
+      <button type="button" data-experience-feedback-follow-up="switch">The SWITCH edu-ID connection</button>
+      <button type="button" data-experience-feedback-follow-up="other">Something else</button>
+    </div>
+    <p class="experience-feedback-thanks" data-experience-feedback-thanks hidden>Thank you. Your answer helps me improve CommonRoom.</p>
+    <p class="experience-feedback-error" data-experience-feedback-error hidden>That did not save. Please try again.</p>
+  </section>
+
   <section class="privacy-contact-callout" aria-labelledby="privacy-contact-title">
     <span>YOUR DATA, YOUR QUESTIONS</span>
     <h2 id="privacy-contact-title">Want to know more or change something?</h2>
@@ -134,4 +155,9 @@
     <small>Last updated: September 2026</small>
   </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='experience_feedback.js') }}"></script>
 {% endblock %}

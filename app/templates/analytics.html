@@ -65,6 +65,8 @@
     <button type="button" class="is-active" role="tab" aria-selected="true" aria-controls="analytics-overview" data-analytics-tab="overview">Overview</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-checkin" data-analytics-tab="checkin">Weekly check-ins</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-visit-purpose" data-analytics-tab="visit-purpose">Visit reasons</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-post-feedback" data-analytics-tab="post-feedback">Post feedback</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-onboarding-feedback" data-analytics-tab="onboarding-feedback">Onboarding feedback</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-content" data-analytics-tab="content">Content &amp; profiles</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-traffic" data-analytics-tab="traffic">Visits &amp; time</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-journeys" data-analytics-tab="journeys">Journeys</button>
@@ -213,6 +215,65 @@
     <div class="analytics-section-heading"><div><span>VISIT PURPOSE · EVERY THREE DAYS</span><h2>Why people came to CommonRoom</h2><p>Complete answer labels are shown here, separated by audience.</p></div></div>
     {% set labels = {'curiosity':'I was curious', 'support':'I wanted support', 'recommendation':'Someone recommended it', 'event':'I came from an event or link', 'other':'Something else', 'advice':'Advice or a practical tip', 'share':'A place to share without judgment', 'private_chat':'Someone to talk to privately', 'information':'Information or support', 'reading':'Just reading around', 'unsure':'I’m not sure yet', 'read':'Read what others shared', 'post':'Share something', 'reply':'Reply or connect', 'checkin':'Take a check-in', 'chat':'Use private chat', 'listening':'Someone to listen', 'reassurance':'Reassurance', 'resources':'Useful resources', 'connection':'A real connection', 'understanding':'Understand something better', 'feel_less_alone':'Feel less alone', 'new_perspective':'Find a new perspective', 'be_heard':'Feel heard', 'quiet_space':'A quiet space to think', 'curious':'Just curious', 'new_post':'A new post or conversation', 'routine':'My usual routine'} %}
     <div class="analytics-breakdown-grid">{% for audience, counts in visit_purpose_survey_stats.items() %}<article class="analytics-breakdown-card"><span class="analytics-card-kicker">{{ {'new':'NEW ACCOUNTS','existing':'EXISTING USERS','visitor':'VISITORS','visitor_then_logged_in':'VISITORS WHO LATER LOGGED IN'}.get(audience, audience|upper) }}</span><h3>{{ counts.values()|sum }} answers</h3><div class="analytics-ranking">{% for choice, count in counts.items() %}<div class="analytics-ranking-row"><span>{{ labels.get(choice, choice) }}</span><div><i style="width: {{ (count / (counts.values()|sum) * 100) if counts.values()|sum else 0 }}%;"></i></div><strong>{{ count }}</strong></div>{% endfor %}</div></article>{% else %}<p>No answers yet.</p>{% endfor %}</div>
+  </section>
+
+  <section id="analytics-post-feedback" class="analytics-view-panel" role="tabpanel" data-analytics-panel="post-feedback" hidden>
+    <div class="analytics-section-heading"><div><span>POSTS PAGE · OPTIONAL FEEDBACK</span><h2>What readers and potential writers said</h2><p>Answers from the selected period. No account identity is attached to these notes.</p></div></div>
+    <div class="analytics-big-numbers">
+      <div><strong>{{ post_page_feedback_stats.reasons }}</strong><span>Quick answers</span></div>
+      <div><strong>{{ post_page_feedback_stats.missing_notes }}</strong><span>Notes from the top of Posts</span></div>
+    </div>
+    <div class="analytics-content-grid">
+      <article class="analytics-breakdown-card">
+        <span class="analytics-card-kicker">FIRST ANSWER</span>
+        <h3>Why are they here?</h3>
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Responses</th></tr></thead><tbody>
+          {% for label, count in post_page_feedback_stats.choices %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </article>
+      <article class="analytics-breakdown-card">
+        <span class="analytics-card-kicker">OPTIONAL FOLLOW-UP</span>
+        <h3>What helped or held them back?</h3>
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>First answer</th><th>Follow-up</th><th>Responses</th></tr></thead><tbody>
+          {% for first, label, count in post_page_feedback_stats.followups if count %}<tr><td>{{ first }}</td><td>{{ label }}</td><td>{{ count }}</td></tr>{% else %}<tr><td colspan="3">No follow-up answers yet.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </article>
+    </div>
+    <article class="analytics-breakdown-card">
+      <span class="analytics-card-kicker">RECENT NOTES</span>
+      <h3>What is missing?</h3>
+      {% if post_page_feedback_stats.messages %}
+      <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>From</th><th>Message</th></tr></thead><tbody>
+        {% for item in post_page_feedback_stats.messages %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ item.source }}</td><td class="analytics-feedback-note">{{ item.text }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<p>No written notes yet.</p>{% endif %}
+    </article>
+  </section>
+
+  <section id="analytics-onboarding-feedback" class="analytics-view-panel" role="tabpanel" data-analytics-panel="onboarding-feedback" hidden>
+    <div class="analytics-section-heading"><div><span>ONBOARDING · OPTIONAL FEEDBACK</span><h2>What still needs explaining?</h2><p>Anonymous answers from the selected period.</p></div></div>
+    <div class="analytics-big-numbers">
+      <div><strong>{{ onboarding_feedback_stats.total }}</strong><span>Answers</span></div>
+      {% for label, count in onboarding_feedback_stats.profile_statuses %}<div><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}
+    </div>
+    <div class="analytics-content-grid">
+      <article class="analytics-breakdown-card">
+        <span class="analytics-card-kicker">ONE-TAP ANSWER</span>
+        <h3>What remained unclear?</h3>
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Responses</th></tr></thead><tbody>
+          {% for label, count in onboarding_feedback_stats.choices %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </article>
+      <article class="analytics-breakdown-card">
+        <span class="analytics-card-kicker">OPTIONAL DETAILS</span>
+        <h3>What would help?</h3>
+        {% if onboarding_feedback_stats.details %}
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>Answer</th><th>Profile</th><th>Detail</th></tr></thead><tbody>
+          {% for item in onboarding_feedback_stats.details %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ {'privacy':'How anonymity works', 'posts':'Posts and replies', 'matching':'Finding people and chats', 'signin':'Why sign-in is needed', 'other':'Something else'}.get(item.choice, item.choice) }}</td><td>{{ {'yes':'Has a profile', 'no':'No profile yet'}.get(item.profile_status, 'Not specified') }}</td><td class="analytics-feedback-note">{{ item.detail }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p>No written details yet.</p>{% endif %}
+      </article>
+    </div>
   </section>
 
   <section id="analytics-content" class="analytics-view-panel" role="tabpanel" data-analytics-panel="content" hidden>
@@ -411,6 +472,20 @@
       <strong>Newsletter and QR links must be tagged:</strong>
       Use <code>utm_medium=email</code> for email and <code>utm_medium=qr</code> for QR codes. Without these tags, an unreferenced visit is counted as Direct. CommonRoom stores only the selected UTM labels and an external referrer domain, <em class="privacy-not-emphasis">never</em> the full referring URL.
     </div>
+
+    <article class="analytics-breakdown-card analytics-vmp-acquisition">
+      <span class="analytics-card-kicker">VMP WEBSITE</span>
+      <h3>VMP versus other sources</h3>
+      <div class="analytics-first-steps">
+        {% for item in acquisition_stats.source_groups %}
+        <div>
+          <p><span>{{ item.label }}</span><strong>{{ item.count }} · {{ item.percent }}%</strong></p>
+          <i><b style="width: {{ item.percent }}%;"></b></i>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="analytics-vmp-link">Link for the VMP page: <a href="{{ vmp_acquisition_url }}" target="_blank" rel="noopener noreferrer">{{ vmp_acquisition_url }}</a></p>
+    </article>
 
     <div class="analytics-journey-grid">
       <article class="analytics-breakdown-card">

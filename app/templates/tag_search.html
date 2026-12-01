@@ -48,6 +48,22 @@
 
     <h4>Matches</h4>
     <div id="tag-search-results" class="tag-results"></div>
+    <section class="experience-feedback-card" data-experience-feedback="tag_search" hidden>
+      <span class="post-feedback-kicker">A QUICK QUESTION</span>
+      <h2>Did you find someone relevant?</h2>
+      <div class="experience-feedback-start" data-experience-feedback-start>
+        <button type="button" data-experience-feedback-choice="yes">Yes</button>
+        <button type="button" data-experience-feedback-choice="no">No</button>
+      </div>
+      <div class="experience-feedback-followups" data-experience-feedback-followups hidden>
+        <h3>What was missing?</h3>
+        <button type="button" data-experience-feedback-follow-up="missing_tags">The tags I need were missing</button>
+        <button type="button" data-experience-feedback-follow-up="profiles_fit">The profiles did not fit</button>
+        <button type="button" data-experience-feedback-follow-up="sign_in">Signing up or signing in got in the way</button>
+      </div>
+      <p class="experience-feedback-thanks" data-experience-feedback-thanks hidden>Thank you. Your answer helps me improve CommonRoom.</p>
+      <p class="experience-feedback-error" data-experience-feedback-error hidden>That did not save. Please try again.</p>
+    </section>
   </div>
 
   <aside class="tag-side-column">
@@ -79,4 +95,5 @@
 {{ super() }}
 <script src="{{ url_for('static', filename='chat_request_compose.js') }}"></script>
 <script src="{{ url_for('static', filename='tag_search_widget.js') }}"></script>
+<script src="{{ url_for('static', filename='experience_feedback.js') }}"></script>
 {% endblock %}

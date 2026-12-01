@@ -30,6 +30,7 @@
   </script>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='quick_feedback.css') }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='Logo_Website_CommonRoom.png') }}">
 {% endblock %}
 
@@ -227,11 +228,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const storedAcquisition = window.sessionStorage.getItem("commonroomAnalyticsAcquisition");
-    if (storedAcquisition) {
+    const query = new URLSearchParams(window.location.search);
+    const taggedSource = query.get("utm_source");
+    if (storedAcquisition && !taggedSource) {
       acquisition = JSON.parse(storedAcquisition);
     } else {
-      const query = new URLSearchParams(window.location.search);
-      const source = query.get("utm_source") || {{ session.get('reminder_campaign_source', '')|tojson }};
+      const source = taggedSource || {{ session.get('reminder_campaign_source', '')|tojson }};
       const medium = query.get("utm_medium") || "";
       const campaign = query.get("utm_campaign") || {{ session.get('reminder_campaign', '')|tojson }};
       let referrerDomain = "";
@@ -251,6 +253,13 @@ document.addEventListener("DOMContentLoaded", function () {
         campaign: campaign,
         referrer_domain: referrerDomain
       };
+      if (storedAcquisition && taggedSource && !isReload && analyticsSessionToken) {
+        const previous = JSON.parse(storedAcquisition);
+        if (previous.source !== acquisition.source || previous.medium !== acquisition.medium || previous.campaign !== acquisition.campaign) {
+          analyticsSessionToken = "tab-" + startedAt + "-" + Math.random().toString(36).slice(2, 18);
+          window.sessionStorage.setItem("commonroomAnalyticsSession", analyticsSessionToken);
+        }
+      }
       window.sessionStorage.setItem("commonroomAnalyticsAcquisition", JSON.stringify(acquisition));
     }
   } catch (error) {
@@ -883,6 +892,37 @@ document.addEventListener("DOMContentLoaded", function () {
   </div>
 </footer>
 {% include "reports/dialog.html" %}
+<aside class="quick-feedback" id="quick-feedback" aria-label="Quick feedback">
+  <button class="quick-feedback-toggle" type="button" aria-label="Collapse feedback tab" aria-expanded="true" aria-controls="quick-feedback-tab"><span class="quick-feedback-toggle-label" aria-hidden="true">Feedback</span><span class="quick-feedback-chevron" aria-hidden="true">&gt;</span></button>
+  <a class="quick-feedback-tab" id="quick-feedback-tab" href="{{ url_for('main.feedback') }}" role="button" aria-expanded="false" aria-controls="quick-feedback-panel">Feedback</a>
+  <section class="quick-feedback-panel" id="quick-feedback-panel" aria-label="Quick feedback form" hidden>
+    <button class="quick-feedback-close" type="button" aria-label="Close feedback form">&times;</button>
+    <h2>Something annoying, unclear or missing?</h2>
+    <p>Tell me what happened. A short message is enough, and you do not need to sign in.</p>
+    <form method="post" action="{{ url_for('main.feedback') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="feedback_type" value="other">
+      <label for="quick-feedback-message">What happened?</label>
+      <textarea id="quick-feedback-message" name="message" rows="4" minlength="10" maxlength="3000" required placeholder="What felt annoying, unclear or missing?"></textarea>
+      <label for="quick-feedback-category">Category <span>(optional)</span></label>
+      <select id="quick-feedback-category" name="category">
+        <option value="other">Choose a category, if you like</option>
+        <option value="posts">Posts</option>
+        <option value="tagsearch">Tagsearch</option>
+        <option value="chat">Chat</option>
+        <option value="design_usability">Design or usability</option>
+        <option value="bug_report">Something is broken</option>
+        <option value="safety_privacy">Privacy or safety</option>
+      </select>
+      <div class="quick-feedback-actions">
+        <button type="submit">Send feedback</button>
+        <a href="{{ url_for('main.feedback') }}">More detailed feedback</a>
+      </div>
+      <p class="quick-feedback-status" role="status" hidden></p>
+    </form>
+  </section>
+</aside>
+<script defer src="{{ url_for('static', filename='quick_feedback.js') }}"></script>
 <div class="floating-contact-links">
   <details class="floating-contact-panel" id="floating-contact-panel" data-floating-panel>
     <summary

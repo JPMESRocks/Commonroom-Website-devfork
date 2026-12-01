@@ -32,6 +32,9 @@ from ..models import (
     SundayCheckInResponse,
     ProfileNudgeEvent,
     VisitPurposeSurveyEvent,
+    PostPageFeedback,
+    OnboardingFeedback,
+    ExperienceFeedback,
     post_likes,
 )
 from ..tag_matching import match_tags, get_model
@@ -83,7 +86,14 @@ ANALYTICS_TRAFFIC_SEGMENTS = {
         "medium": "qr",
         "campaign": "launch_2026_09",
     },
+    "vmp_website": {
+        "key": "vmp_website",
+        "label": "VMP website",
+        "source": "vmp",
+        "medium": "referral",
+    },
 }
+VMP_ACQUISITION_URL = "https://commonroom.ch/?utm_source=vmp&utm_medium=referral"
 
 
 def _analytics_client_token():
@@ -201,6 +211,8 @@ def _analytics_database_start():
         (SundayCheckInResponse, SundayCheckInResponse.created_at),
         (ProfileNudgeEvent, ProfileNudgeEvent.created_at),
         (VisitPurposeSurveyEvent, VisitPurposeSurveyEvent.created_at),
+        (PostPageFeedback, PostPageFeedback.created_at),
+        (OnboardingFeedback, OnboardingFeedback.created_at),
     )
     earliest_values = [
         db.session.query(func.min(column)).scalar()
@@ -507,9 +519,13 @@ def _build_acquisition_stats(visits):
     channel_counts = Counter()
     source_counts = Counter()
     campaign_counts = Counter()
+    vmp_sessions = 0
+    vmp_segment = ANALYTICS_TRAFFIC_SEGMENTS["vmp_website"]
     for visit in first_visit_by_session.values():
         medium = (visit.acquisition_medium or "direct").lower()
         source = (visit.acquisition_source or "direct").lower()
+        if source == vmp_segment["source"] and medium == vmp_segment["medium"]:
+            vmp_sessions += 1
         if medium == "qr":
             channel = "QR code"
         elif medium in {"email", "newsletter"}:
@@ -527,6 +543,14 @@ def _build_acquisition_stats(visits):
 
     channel_order = ["Direct", "Email / newsletter", "QR code", "External referral", "Other campaign"]
     total_sessions = len(first_visit_by_session)
+    source_groups = [
+        {"label": label, "count": count,
+         "percent": round(count / total_sessions * 100, 1) if total_sessions else 0.0}
+        for label, count in (
+            ("VMP website", vmp_sessions),
+            ("Other sources", total_sessions - vmp_sessions),
+        )
+    ]
     channels = [
         {
             "label": label,
@@ -539,6 +563,7 @@ def _build_acquisition_stats(visits):
     campaigns = [{"label": label, "count": count} for label, count in campaign_counts.most_common(10)]
     return {
         "total_sessions": total_sessions,
+        "source_groups": source_groups,
         "channels": channels,
         "sources": sources,
         "campaigns": campaigns,
@@ -829,8 +854,11 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
         current_query = current_query.filter(
             PageVisit.acquisition_source == selected_segment["source"],
             PageVisit.acquisition_medium == selected_segment["medium"],
-            PageVisit.acquisition_campaign == selected_segment["campaign"],
         )
+        if selected_segment.get("campaign") is not None:
+            current_query = current_query.filter(
+                PageVisit.acquisition_campaign == selected_segment["campaign"]
+            )
     visit_timeline = _build_visit_timeline(selected_range, current_query, stacked_acquisition)
     selected_range = visit_timeline["range_key"]
     visits_in_range_query = current_query.filter(
@@ -866,6 +894,7 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
         "hour_distribution": _build_hour_distribution(visits_in_range),
         "journey_stats": _build_journey_stats(visits_in_range),
         "acquisition_stats": _build_acquisition_stats(visits_in_range),
+        "vmp_acquisition_url": VMP_ACQUISITION_URL,
         "auth_funnel_stats": _build_auth_funnel_stats(visit_timeline["first_bucket_start"], auth_audience),
         "login_behavior_stats": _build_login_behavior_stats(visit_timeline["first_bucket_start"]),
         "previous_analytics": previous_analytics,
@@ -874,6 +903,8 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
     snapshot['weekly_checkin_stats'] = _build_weekly_checkin_admin_stats(visit_timeline["first_bucket_start"])
     snapshot['sunday_post_stats'] = _build_sunday_post_admin_stats(visit_timeline["first_bucket_start"])
     snapshot['visit_purpose_survey_stats'] = _build_visit_purpose_survey_stats(visit_timeline["first_bucket_start"])
+    snapshot['post_page_feedback_stats'] = _build_post_page_feedback_stats(visit_timeline["first_bucket_start"])
+    snapshot['onboarding_feedback_stats'] = _build_onboarding_feedback_stats(visit_timeline["first_bucket_start"])
     snapshot['chat_request_delivery_stats'] = _build_chat_request_delivery_stats(visit_timeline["first_bucket_start"])
     event_counts = Counter(
         event.event_type
@@ -1273,7 +1304,52 @@ def dismiss_whats_new():
 
 @main.route('/onboarding')
 def onboarding():
-    return render_template('onboarding.html', active_page='onboarding')
+    feedback_id = session.get('onboarding_feedback_id')
+    feedback = db.session.get(OnboardingFeedback, feedback_id) if feedback_id else None
+    return render_template('onboarding.html', active_page='onboarding', onboarding_feedback=feedback)
+
+
+ONBOARDING_FEEDBACK_CHOICES = {
+    'clear': "Nothing, I'm ready",
+    'privacy': 'How anonymity works',
+    'posts': 'Posts and replies',
+    'matching': 'Finding people and chats',
+    'signin': 'Why sign-in is needed',
+    'other': 'Something else',
+}
+
+
+@main.route('/onboarding/feedback', methods=['POST'])
+def onboarding_feedback():
+    step = request.form.get('step')
+    feedback_id = session.get('onboarding_feedback_id')
+    existing = db.session.get(OnboardingFeedback, feedback_id) if feedback_id else None
+
+    if step == 'choice':
+        choice = request.form.get('choice')
+        profile_status = request.form.get('profile_status') or None
+        if choice not in ONBOARDING_FEEDBACK_CHOICES:
+            abort(400)
+        if profile_status not in (None, 'yes', 'no'):
+            abort(400)
+        if existing is None:
+            existing = OnboardingFeedback(choice=choice, profile_status=profile_status)
+            db.session.add(existing)
+            db.session.commit()
+            session['onboarding_feedback_id'] = existing.id
+    elif step == 'detail':
+        detail = (request.form.get('detail') or '').strip()
+        if existing is None or existing.choice == 'clear' or not detail or len(detail) > 600:
+            abort(400)
+        if not existing.detail:
+            existing.detail = detail
+            db.session.commit()
+    else:
+        abort(400)
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'saved': True, 'choice': existing.choice, 'has_detail': bool(existing.detail)})
+    return redirect(url_for('main.onboarding') + '#onboarding-feedback')
 
 @main.route('/rules')
 def rules():
@@ -1296,6 +1372,7 @@ def feedback():
             category=form.category.data,
             feedback_type=form.feedback_type.data,
             allow_follow_up=form.allow_follow_up.data,
+            follow_up_contact=form.follow_up_contact.data if form.allow_follow_up.data else None,
             message=form.message.data,
             is_authenticated=current_user.is_authenticated,
             user=current_user._get_current_object() if current_user.is_authenticated else None,
@@ -1430,6 +1507,138 @@ def track_auth_funnel_event():
     db.session.add(event)
     db.session.commit()
     return ("", 204)
+
+@main.route('/post/feedback', methods=['POST'])
+def post_page_feedback():
+    kind = request.form.get('kind')
+    step = request.form.get('step')
+    message = (request.form.get('message') or '').strip()
+    if len(message) > 600:
+        abort(400)
+
+    if kind == 'missing' and step == 'submit':
+        if not message:
+            abort(400)
+        existing = db.session.get(PostPageFeedback, session.get('post_feedback_missing_id')) if session.get('post_feedback_missing_id') else None
+        if existing is None or existing.kind != 'missing':
+            existing = PostPageFeedback(kind='missing', message=message)
+            db.session.add(existing)
+            db.session.commit()
+            session['post_feedback_missing_id'] = existing.id
+        anchor = 'post-feedback-missing'
+        saved_choice = None
+    elif kind == 'reason' and step == 'start':
+        choice = request.form.get('choice')
+        if choice not in POST_FEEDBACK_CHOICES:
+            abort(400)
+        existing = db.session.get(PostPageFeedback, session.get('post_feedback_reason_id')) if session.get('post_feedback_reason_id') else None
+        if existing is None or existing.kind != 'reason':
+            existing = PostPageFeedback(kind='reason', choice=choice)
+            db.session.add(existing)
+            db.session.commit()
+            session['post_feedback_reason_id'] = existing.id
+        anchor = 'post-feedback-question'
+        saved_choice = existing.choice
+    elif kind == 'reason' and step == 'followup':
+        existing = db.session.get(PostPageFeedback, session.get('post_feedback_reason_id')) if session.get('post_feedback_reason_id') else None
+        if existing is None or existing.kind != 'reason':
+            abort(400)
+        follow_up = request.form.get('follow_up')
+        if existing.choice == 'missing':
+            if not message or follow_up:
+                abort(400)
+        elif follow_up not in POST_FEEDBACK_FOLLOWUPS[existing.choice]:
+            abort(400)
+        if not existing.follow_up and not existing.message:
+            existing.follow_up = follow_up if existing.choice != 'missing' else None
+            existing.message = message or None
+            db.session.commit()
+        anchor = 'post-feedback-question'
+        saved_choice = existing.choice
+    else:
+        abort(400)
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'saved': True, 'choice': saved_choice})
+    next_url = request.form.get('next', '')
+    if not is_safe_local_redirect_target(next_url) or not next_url.startswith('/post'):
+        next_url = url_for('main.post')
+    return redirect(next_url.split('#', 1)[0] + '#' + anchor)
+
+
+EXPERIENCE_FEEDBACK_CHOICES = {
+    'tag_search': {
+        'yes': 'Yes, I found someone relevant',
+        'no': 'No',
+    },
+    'profile': {
+        'message': 'What would make starting a chat easier?',
+    },
+    'chat': {
+        'message': 'What would make starting a chat easier?',
+    },
+    'privacy': {
+        'yes': 'Yes, I have privacy concerns',
+        'no': 'No, I do not have privacy concerns',
+    },
+}
+EXPERIENCE_FEEDBACK_FOLLOWUPS = {
+    'tag_search': {
+        'missing_tags': 'I could not find the right tags',
+        'profiles_fit': 'The profiles did not fit',
+        'sign_in': 'Signing up or signing in got in the way',
+    },
+    'profile': {
+        'words': 'I do not know what to say',
+        'profile_info': 'I need more information about the profile',
+        'privacy': 'I want more clarity about privacy',
+        'sign_in': 'Signing up or signing in got in the way',
+        'other': 'Something else',
+    },
+    'chat': {
+        'words': 'I do not know what to say',
+        'profile_info': 'I need more information about the person',
+        'privacy': 'I want more clarity about privacy',
+        'sign_in': 'Signing up or signing in got in the way',
+        'other': 'Something else',
+    },
+    'privacy': {
+        'visibility': 'I am unsure what other students can see',
+        'anonymity': 'I am unsure how anonymous my account is',
+        'storage': 'I am concerned about how data is stored or deleted',
+        'chat': 'I am concerned about chat messages or contact emails',
+        'switch': 'I am concerned about the SWITCH edu-ID connection',
+        'other': 'Something else',
+        'none': 'No privacy concerns',
+    },
+}
+
+
+@main.route('/experience-feedback', methods=['POST'])
+def experience_feedback():
+    context = request.form.get('context')
+    choice = request.form.get('choice')
+    follow_up = request.form.get('follow_up')
+    if context not in EXPERIENCE_FEEDBACK_CHOICES:
+        abort(400)
+    if context in {'tag_search', 'privacy'} and choice not in EXPERIENCE_FEEDBACK_CHOICES[context]:
+        abort(400)
+    if context in {'profile', 'chat'} and choice != 'message':
+        abort(400)
+    if follow_up not in EXPERIENCE_FEEDBACK_FOLLOWUPS[context]:
+        abort(400)
+
+    session_key = f'experience_feedback_{context}_id'
+    existing = db.session.get(ExperienceFeedback, session.get(session_key)) if session.get(session_key) else None
+    if existing is None or existing.context != context:
+        existing = ExperienceFeedback(context=context, choice=choice, follow_up=follow_up)
+        db.session.add(existing)
+        db.session.commit()
+        session[session_key] = existing.id
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'saved': True})
+    return redirect(request.form.get('next') or url_for('main.index'))
+
 
 @main.route('/post', methods=['GET', 'POST'])
 def post():
@@ -1641,6 +1850,10 @@ def post():
             for row in rows:
                 sunday_poll_stats[item.id][row.question] = sunday_poll_stats[item.id].get(row.question, {})
                 sunday_poll_stats[item.id][row.question][row.choice] = sunday_poll_stats[item.id][row.question].get(row.choice, 0) + 1
+    reason_id = session.get('post_feedback_reason_id')
+    missing_id = session.get('post_feedback_missing_id')
+    reason_feedback = db.session.get(PostPageFeedback, reason_id) if reason_id else None
+    missing_feedback = db.session.get(PostPageFeedback, missing_id) if missing_id else None
     return render_template(
         'post.html',
         form=form,
@@ -1648,6 +1861,8 @@ def post():
         posts=posts,
         new_post_ids=new_post_ids,
         sunday_poll_stats=sunday_poll_stats,
+        post_feedback_reason=reason_feedback if reason_feedback and reason_feedback.kind == 'reason' else None,
+        post_feedback_missing=missing_feedback if missing_feedback and missing_feedback.kind == 'missing' else None,
         pagination=pagination,
         all_tags=all_tags,
         selected_topics=', '.join(selected_topics),
@@ -2495,6 +2710,81 @@ def _build_visit_purpose_survey_stats(first_bucket_start):
     return {audience: dict(counts) for audience, counts in grouped.items()}
 
 
+POST_FEEDBACK_CHOICES = {
+    'reading': "I'm here to read",
+    'might_post': 'I might share something',
+    'paused': 'I wanted to post, but paused',
+    'missing': "I haven't found what I need",
+}
+POST_FEEDBACK_FOLLOWUPS = {
+    'reading': {
+        'yes': 'Yes, I found something helpful or interesting',
+        'a_little': 'A little',
+        'not_yet': 'Not yet',
+    },
+    'might_post': {
+        'examples': 'An example or writing prompt',
+        'privacy': 'More clarity about privacy',
+        'replies': 'Knowing someone might reply',
+        'time': 'I just need more time',
+        'other': 'Something else',
+    },
+    'paused': {
+        'words': "I don't know what to write",
+        'privacy': "I'm unsure about privacy",
+        'replies': "I'm unsure anyone will reply",
+        'login': "I don't want to sign in right now",
+        'other': 'Something else',
+    },
+}
+
+
+def _build_post_page_feedback_stats(first_bucket_start):
+    rows = (PostPageFeedback.query
+            .filter(PostPageFeedback.created_at >= first_bucket_start)
+            .order_by(PostPageFeedback.created_at.desc(), PostPageFeedback.id.desc())
+            .all())
+    reasons = [row for row in rows if row.kind == 'reason']
+    messages = [row for row in rows if row.message]
+    return {
+        'total': len(rows),
+        'reasons': len(reasons),
+        'missing_notes': sum(row.kind == 'missing' for row in rows),
+        'choices': [(label, sum(row.choice == key for row in reasons)) for key, label in POST_FEEDBACK_CHOICES.items()],
+        'followups': [
+            (POST_FEEDBACK_CHOICES[choice], label, sum(row.choice == choice and row.follow_up == key for row in reasons))
+            for choice, options in POST_FEEDBACK_FOLLOWUPS.items()
+            for key, label in options.items()
+        ],
+        'messages': [
+            {
+                'source': 'Top note' if row.kind == 'missing' else POST_FEEDBACK_CHOICES.get(row.choice, 'Posts question'),
+                'text': row.message,
+                'created_at': row.created_at,
+            }
+            for row in messages[:30]
+        ],
+    }
+
+
+def _build_onboarding_feedback_stats(first_bucket_start):
+    rows = (OnboardingFeedback.query
+            .filter(OnboardingFeedback.created_at >= first_bucket_start)
+            .order_by(OnboardingFeedback.created_at.desc(), OnboardingFeedback.id.desc())
+            .all())
+    return {
+        'total': len(rows),
+        'choices': [(label, sum(row.choice == key for row in rows))
+                    for key, label in ONBOARDING_FEEDBACK_CHOICES.items()],
+        'profile_statuses': [
+            ('Has a profile', sum(row.profile_status == 'yes' for row in rows)),
+            ('No profile yet', sum(row.profile_status == 'no' for row in rows)),
+            ('Not specified', sum(row.profile_status is None for row in rows)),
+        ],
+        'details': [row for row in rows if row.detail][:30],
+    }
+
+
 def _build_user_growth_stats(range_key="1m"):
     now = datetime.now(timezone.utc)
     ranges = {"7d": 7, "1m": 30, "3m": 90, "6m": 180}
@@ -2582,6 +2872,8 @@ def analytics_export():
             writer.writerow(["first three steps", item["label"], item["count"], ""])
     elif dataset == "acquisition":
         writer.writerow(["view", "source", "sessions", "percent"])
+        for item in snapshot["acquisition_stats"]["source_groups"]:
+            writer.writerow(["VMP versus other sources", item["label"], item["count"], item["percent"]])
         for item in snapshot["acquisition_stats"]["channels"]:
             writer.writerow(["channel", item["label"], item["count"], item["percent"]])
         for item in snapshot["acquisition_stats"]["sources"]:

@@ -19,15 +19,40 @@
     You do not need to phrase anything perfectly.
   </p>
   <p>
-    Also important: your email address is <em class="privacy-not-emphasis">not</em> sent together with this feedback.
-    If you are logged in, only your generated anonymous username is included, so the feedback stays as anonymous as possible on my side as well.
+    Your account email is <em class="privacy-not-emphasis">not</em> added automatically.
+    If you allow a follow-up, the username or email you enter below is sent with your feedback so I can reply.
+    If you are logged in, your generated username is also included.
   </p>
 </div>
 
 <div class="post-form-wrap">
-  {{ wtf.quick_form(form) }}
+  <form id="feedback-form" method="post">
+    {{ form.hidden_tag() }}
+    {{ wtf.form_field(form.category) }}
+    {{ wtf.form_field(form.feedback_type) }}
+    {{ wtf.form_field(form.message) }}
+    {{ wtf.form_field(form.allow_follow_up) }}
+    <div id="feedback-follow-up-contact" class="feedback-follow-up-contact">
+      <p>Only fill this in if you want me to contact you. You can use any email address you check or your CommonRoom username.</p>
+      {{ wtf.form_field(form.follow_up_contact) }}
+    </div>
+    {{ wtf.form_field(form.submit) }}
+  </form>
 </div>
 <script>
   document.documentElement.classList.add("feedback-page");
+  (function () {
+    var checkbox = document.getElementById('allow_follow_up');
+    var contact = document.getElementById('follow_up_contact');
+    var container = document.getElementById('feedback-follow-up-contact');
+    if (!checkbox || !contact || !container) return;
+    function updateContactField() {
+      container.hidden = !checkbox.checked;
+      contact.required = checkbox.checked;
+      if (!checkbox.checked) contact.value = '';
+    }
+    checkbox.addEventListener('change', updateContactField);
+    updateContactField();
+  })();
 </script>
 {% endblock %}

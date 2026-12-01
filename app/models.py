@@ -819,3 +819,31 @@ class VisitPurposeSurveyEvent(db.Model):
     event_type = db.Column(db.String(24), nullable=False, index=True)
     choice = db.Column(db.String(64), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class PostPageFeedback(db.Model):
+    __tablename__ = 'post_page_feedback'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(16), nullable=False, index=True)
+    choice = db.Column(db.String(32), nullable=True)
+    follow_up = db.Column(db.String(32), nullable=True)
+    message = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class OnboardingFeedback(db.Model):
+    __tablename__ = 'onboarding_feedback'
+    id = db.Column(db.Integer, primary_key=True)
+    choice = db.Column(db.String(32), nullable=False, index=True)
+    profile_status = db.Column(db.String(8), nullable=True)
+    detail = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class ExperienceFeedback(db.Model):
+    __tablename__ = 'experience_feedback'
+    id = db.Column(db.Integer, primary_key=True)
+    context = db.Column(db.String(32), nullable=False, index=True)
+    choice = db.Column(db.String(48), nullable=False)
+    follow_up = db.Column(db.String(48), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
