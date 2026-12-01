@@ -97,6 +97,7 @@ class User(UserMixin, db.Model):
     funny_fact = db.Column(db.Text())
     member_since = db.Column(db.DateTime(), default=datetime.utcnow)
     last_seen = db.Column(db.DateTime(), default=datetime.utcnow)
+    last_visit_purpose_survey_at = db.Column(db.DateTime(), nullable=True)
     posts_index_last_seen_at = db.Column(db.DateTime(), nullable=True, index=True)
     failed_login_attempts = db.Column(db.Integer, nullable=False, default=0)
     login_locked_until = db.Column(db.DateTime(), nullable=True, index=True)
@@ -731,7 +732,7 @@ class AuthFunnelEvent(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     attempt_id = db.Column(db.Integer, db.ForeignKey('auth_funnel_attempts.id'), nullable=False, index=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    is_logged_in = db.Column(db.Boolean, nullable=True, index=True)
     event_type = db.Column(db.String(32), nullable=False, index=True)
     reason = db.Column(db.String(64), nullable=True)
     page_key = db.Column(db.String(16), nullable=True, index=True)
@@ -813,8 +814,7 @@ class ProfileNudgeEvent(db.Model):
 class VisitPurposeSurveyEvent(db.Model):
     __tablename__ = 'visit_purpose_survey_events'
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
-    visitor_token = db.Column(db.String(64), nullable=True, index=True)
+    is_logged_in = db.Column(db.Boolean, nullable=True, index=True)
     audience = db.Column(db.String(24), nullable=False, index=True)
     event_type = db.Column(db.String(24), nullable=False, index=True)
     choice = db.Column(db.String(64), nullable=True)
@@ -828,6 +828,7 @@ class PostPageFeedback(db.Model):
     choice = db.Column(db.String(32), nullable=True)
     follow_up = db.Column(db.String(32), nullable=True)
     message = db.Column(db.Text, nullable=True)
+    is_logged_in = db.Column(db.Boolean, nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
 
 
@@ -836,6 +837,7 @@ class OnboardingFeedback(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     choice = db.Column(db.String(32), nullable=False, index=True)
     profile_status = db.Column(db.String(8), nullable=True)
+    is_logged_in = db.Column(db.Boolean, nullable=True, index=True)
     detail = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
 
@@ -846,4 +848,17 @@ class ExperienceFeedback(db.Model):
     context = db.Column(db.String(32), nullable=False, index=True)
     choice = db.Column(db.String(48), nullable=False)
     follow_up = db.Column(db.String(48), nullable=True)
+    is_logged_in = db.Column(db.Boolean, nullable=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class GeneralFeedback(db.Model):
+    __tablename__ = 'general_feedback'
+    id = db.Column(db.Integer, primary_key=True)
+    category = db.Column(db.String(32), nullable=False)
+    feedback_type = db.Column(db.String(32), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    allow_follow_up = db.Column(db.Boolean, nullable=False, default=False)
+    follow_up_contact = db.Column(db.String(254), nullable=True)
+    is_logged_in = db.Column(db.Boolean, nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)

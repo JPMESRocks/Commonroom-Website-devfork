@@ -67,6 +67,8 @@
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-visit-purpose" data-analytics-tab="visit-purpose">Visit reasons</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-post-feedback" data-analytics-tab="post-feedback">Post feedback</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-onboarding-feedback" data-analytics-tab="onboarding-feedback">Onboarding feedback</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-experience-feedback" data-analytics-tab="experience-feedback">Feature feedback</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-general-feedback" data-analytics-tab="general-feedback">General feedback</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-content" data-analytics-tab="content">Content &amp; profiles</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-traffic" data-analytics-tab="traffic">Visits &amp; time</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-journeys" data-analytics-tab="journeys">Journeys</button>
@@ -214,7 +216,9 @@
   <section id="analytics-visit-purpose" class="analytics-view-panel" role="tabpanel" data-analytics-panel="visit-purpose" hidden>
     <div class="analytics-section-heading"><div><span>VISIT PURPOSE · EVERY THREE DAYS</span><h2>Why people came to CommonRoom</h2><p>Complete answer labels are shown here, separated by audience.</p></div></div>
     {% set labels = {'curiosity':'I was curious', 'support':'I wanted support', 'recommendation':'Someone recommended it', 'event':'I came from an event or link', 'other':'Something else', 'advice':'Advice or a practical tip', 'share':'A place to share without judgment', 'private_chat':'Someone to talk to privately', 'information':'Information or support', 'reading':'Just reading around', 'unsure':'I’m not sure yet', 'read':'Read what others shared', 'post':'Share something', 'reply':'Reply or connect', 'checkin':'Take a check-in', 'chat':'Use private chat', 'listening':'Someone to listen', 'reassurance':'Reassurance', 'resources':'Useful resources', 'connection':'A real connection', 'understanding':'Understand something better', 'feel_less_alone':'Feel less alone', 'new_perspective':'Find a new perspective', 'be_heard':'Feel heard', 'quiet_space':'A quiet space to think', 'curious':'Just curious', 'new_post':'A new post or conversation', 'routine':'My usual routine'} %}
-    <div class="analytics-breakdown-grid">{% for audience, counts in visit_purpose_survey_stats.items() %}<article class="analytics-breakdown-card"><span class="analytics-card-kicker">{{ {'new':'NEW ACCOUNTS','existing':'EXISTING USERS','visitor':'VISITORS','visitor_then_logged_in':'VISITORS WHO LATER LOGGED IN'}.get(audience, audience|upper) }}</span><h3>{{ counts.values()|sum }} answers</h3><div class="analytics-ranking">{% for choice, count in counts.items() %}<div class="analytics-ranking-row"><span>{{ labels.get(choice, choice) }}</span><div><i style="width: {{ (count / (counts.values()|sum) * 100) if counts.values()|sum else 0 }}%;"></i></div><strong>{{ count }}</strong></div>{% endfor %}</div></article>{% else %}<p>No answers yet.</p>{% endfor %}</div>
+    {% set status = visit_purpose_survey_stats.login_status %}
+    <div class="analytics-big-numbers"><div><strong>{{ status.visitor }}</strong><span>Visitors</span></div><div><strong>{{ status.logged_in }}</strong><span>Logged in</span></div>{% if status.unknown %}<div><strong>{{ status.unknown }}</strong><span>Status unknown</span></div>{% endif %}</div>
+    <div class="analytics-breakdown-grid">{% for audience, counts in visit_purpose_survey_stats.audiences.items() %}<article class="analytics-breakdown-card"><span class="analytics-card-kicker">{{ {'new':'NEW ACCOUNTS','existing':'EXISTING USERS','visitor':'VISITORS','visitor_then_logged_in':'VISITORS WHO LATER LOGGED IN'}.get(audience, audience|upper) }}</span><h3>{{ counts.values()|sum }} answers</h3><div class="analytics-ranking">{% for choice, count in counts.items() %}<div class="analytics-ranking-row"><span>{{ labels.get(choice, choice) }}</span><div><i style="width: {{ (count / (counts.values()|sum) * 100) if counts.values()|sum else 0 }}%;"></i></div><strong>{{ count }}</strong></div>{% endfor %}</div></article>{% else %}<p>No answers yet.</p>{% endfor %}</div>
   </section>
 
   <section id="analytics-post-feedback" class="analytics-view-panel" role="tabpanel" data-analytics-panel="post-feedback" hidden>
@@ -222,20 +226,23 @@
     <div class="analytics-big-numbers">
       <div><strong>{{ post_page_feedback_stats.reasons }}</strong><span>Quick answers</span></div>
       <div><strong>{{ post_page_feedback_stats.missing_notes }}</strong><span>Notes from the top of Posts</span></div>
+      <div><strong>{{ post_page_feedback_stats.login_status.visitor }}</strong><span>Visitors</span></div>
+      <div><strong>{{ post_page_feedback_stats.login_status.logged_in }}</strong><span>Logged in</span></div>
+      {% if post_page_feedback_stats.login_status.unknown %}<div><strong>{{ post_page_feedback_stats.login_status.unknown }}</strong><span>Status unknown</span></div>{% endif %}
     </div>
     <div class="analytics-content-grid">
       <article class="analytics-breakdown-card">
         <span class="analytics-card-kicker">FIRST ANSWER</span>
         <h3>Why are they here?</h3>
-        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Responses</th></tr></thead><tbody>
-          {% for label, count in post_page_feedback_stats.choices %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>
+          {% for label, status in post_page_feedback_stats.choice_statuses %}<tr><td>{{ label }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td><td>{{ status.unknown }}</td></tr>{% endfor %}
         </tbody></table></div>
       </article>
       <article class="analytics-breakdown-card">
         <span class="analytics-card-kicker">OPTIONAL FOLLOW-UP</span>
         <h3>What helped or held them back?</h3>
-        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>First answer</th><th>Follow-up</th><th>Responses</th></tr></thead><tbody>
-          {% for first, label, count in post_page_feedback_stats.followups if count %}<tr><td>{{ first }}</td><td>{{ label }}</td><td>{{ count }}</td></tr>{% else %}<tr><td colspan="3">No follow-up answers yet.</td></tr>{% endfor %}
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>First answer</th><th>Follow-up</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>
+          {% for first, label, status in post_page_feedback_stats.followup_statuses if status.visitor or status.logged_in or status.unknown %}<tr><td>{{ first }}</td><td>{{ label }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td><td>{{ status.unknown }}</td></tr>{% else %}<tr><td colspan="5">No follow-up answers yet.</td></tr>{% endfor %}
         </tbody></table></div>
       </article>
     </div>
@@ -243,8 +250,8 @@
       <span class="analytics-card-kicker">RECENT NOTES</span>
       <h3>What is missing?</h3>
       {% if post_page_feedback_stats.messages %}
-      <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>From</th><th>Message</th></tr></thead><tbody>
-        {% for item in post_page_feedback_stats.messages %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ item.source }}</td><td class="analytics-feedback-note">{{ item.text }}</td></tr>{% endfor %}
+      <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>From</th><th>Login status</th><th>Message</th></tr></thead><tbody>
+        {% for item in post_page_feedback_stats.messages %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ item.source }}</td><td>{{ item.login_status }}</td><td class="analytics-feedback-note">{{ item.text }}</td></tr>{% endfor %}
       </tbody></table></div>
       {% else %}<p>No written notes yet.</p>{% endif %}
     </article>
@@ -254,26 +261,43 @@
     <div class="analytics-section-heading"><div><span>ONBOARDING · OPTIONAL FEEDBACK</span><h2>What still needs explaining?</h2><p>Anonymous answers from the selected period.</p></div></div>
     <div class="analytics-big-numbers">
       <div><strong>{{ onboarding_feedback_stats.total }}</strong><span>Answers</span></div>
+      <div><strong>{{ onboarding_feedback_stats.login_status.visitor }}</strong><span>Visitors</span></div>
+      <div><strong>{{ onboarding_feedback_stats.login_status.logged_in }}</strong><span>Logged in</span></div>
+      {% if onboarding_feedback_stats.login_status.unknown %}<div><strong>{{ onboarding_feedback_stats.login_status.unknown }}</strong><span>Status unknown</span></div>{% endif %}
       {% for label, count in onboarding_feedback_stats.profile_statuses %}<div><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}
     </div>
     <div class="analytics-content-grid">
       <article class="analytics-breakdown-card">
         <span class="analytics-card-kicker">ONE-TAP ANSWER</span>
         <h3>What remained unclear?</h3>
-        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Responses</th></tr></thead><tbody>
-          {% for label, count in onboarding_feedback_stats.choices %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Answer</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>
+          {% for label, status in onboarding_feedback_stats.choice_statuses %}<tr><td>{{ label }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td><td>{{ status.unknown }}</td></tr>{% endfor %}
         </tbody></table></div>
       </article>
       <article class="analytics-breakdown-card">
         <span class="analytics-card-kicker">OPTIONAL DETAILS</span>
         <h3>What would help?</h3>
         {% if onboarding_feedback_stats.details %}
-        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>Answer</th><th>Profile</th><th>Detail</th></tr></thead><tbody>
-          {% for item in onboarding_feedback_stats.details %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ {'privacy':'How anonymity works', 'posts':'Posts and replies', 'matching':'Finding people and chats', 'signin':'Why sign-in is needed', 'other':'Something else'}.get(item.choice, item.choice) }}</td><td>{{ {'yes':'Has a profile', 'no':'No profile yet'}.get(item.profile_status, 'Not specified') }}</td><td class="analytics-feedback-note">{{ item.detail }}</td></tr>{% endfor %}
+        <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>Answer</th><th>Login status</th><th>Profile</th><th>Detail</th></tr></thead><tbody>
+          {% for item in onboarding_feedback_stats.details %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ {'privacy':'How anonymity works', 'posts':'Posts and replies', 'matching':'Finding people and chats', 'signin':'Why sign-in is needed', 'other':'Something else'}.get(item.choice, item.choice) }}</td><td>{{ 'Logged in' if item.is_logged_in is sameas true else 'Visitor' if item.is_logged_in is sameas false else 'Unknown' }}</td><td>{{ {'yes':'Has a profile', 'no':'No profile yet'}.get(item.profile_status, 'Not specified') }}</td><td class="analytics-feedback-note">{{ item.detail }}</td></tr>{% endfor %}
         </tbody></table></div>
         {% else %}<p>No written details yet.</p>{% endif %}
       </article>
     </div>
+  </section>
+
+  <section id="analytics-experience-feedback" class="analytics-view-panel" role="tabpanel" data-analytics-panel="experience-feedback" hidden>
+    <div class="analytics-section-heading"><div><span>FEATURE FEEDBACK</span><h2>What people said about each feature</h2><p>Answers are grouped by login status. No account name is attached.</p></div></div>
+    <div class="analytics-big-numbers"><div><strong>{{ experience_feedback_stats.total }}</strong><span>Answers</span></div><div><strong>{{ experience_feedback_stats.login_status.visitor }}</strong><span>Visitors</span></div><div><strong>{{ experience_feedback_stats.login_status.logged_in }}</strong><span>Logged in</span></div>{% if experience_feedback_stats.login_status.unknown %}<div><strong>{{ experience_feedback_stats.login_status.unknown }}</strong><span>Status unknown</span></div>{% endif %}</div>
+    <article class="analytics-breakdown-card"><h3>Features</h3><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Feature</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>{% for context, status in experience_feedback_stats.contexts %}<tr><td>{{ context|replace('_', ' ')|title }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td><td>{{ status.unknown }}</td></tr>{% endfor %}</tbody></table></div></article>
+    <article class="analytics-breakdown-card"><h3>Answers</h3><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Feature</th><th>Answer</th><th>Follow-up</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>{% for context, choice, follow_up, status in experience_feedback_stats.answers %}<tr><td>{{ context|replace('_', ' ')|title }}</td><td>{{ choice|replace('_', ' ')|title }}</td><td>{{ (follow_up or '')|replace('_', ' ')|title }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td><td>{{ status.unknown }}</td></tr>{% else %}<tr><td colspan="6">No answers yet.</td></tr>{% endfor %}</tbody></table></div></article>
+  </section>
+
+  <section id="analytics-general-feedback" class="analytics-view-panel" role="tabpanel" data-analytics-panel="general-feedback" hidden>
+    <div class="analytics-section-heading"><div><span>GENERAL FEEDBACK</span><h2>Feedback from the page and side tab</h2><p>Contact details appear only when someone entered them for follow-up.</p></div></div>
+    <div class="analytics-big-numbers"><div><strong>{{ general_feedback_stats.total }}</strong><span>Answers</span></div><div><strong>{{ general_feedback_stats.login_status.visitor }}</strong><span>Visitors</span></div><div><strong>{{ general_feedback_stats.login_status.logged_in }}</strong><span>Logged in</span></div></div>
+    <article class="analytics-breakdown-card"><h3>Categories</h3><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Category</th><th>Visitors</th><th>Logged in</th></tr></thead><tbody>{% for category, status in general_feedback_stats.categories %}<tr><td>{{ category|replace('_', ' ')|title }}</td><td>{{ status.visitor }}</td><td>{{ status.logged_in }}</td></tr>{% else %}<tr><td colspan="3">No feedback yet.</td></tr>{% endfor %}</tbody></table></div></article>
+    <article class="analytics-breakdown-card"><h3>Recent messages</h3><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Date</th><th>Category</th><th>Login status</th><th>Message</th><th>Contact given for follow-up</th></tr></thead><tbody>{% for item in general_feedback_stats.recent %}<tr><td>{{ item.created_at.strftime('%d %b %Y') }}</td><td>{{ item.category|replace('_', ' ')|title }}</td><td>{{ 'Logged in' if item.is_logged_in else 'Visitor' }}</td><td class="analytics-feedback-note">{{ item.message }}</td><td>{{ item.follow_up_contact or '—' }}</td></tr>{% else %}<tr><td colspan="5">No feedback yet.</td></tr>{% endfor %}</tbody></table></div></article>
   </section>
 
   <section id="analytics-content" class="analytics-view-panel" role="tabpanel" data-analytics-panel="content" hidden>
@@ -609,6 +633,8 @@
           <div><strong>{{ auth_funnel_stats.survey_shown }}</strong><span>Survey shown</span></div>
           <div><strong>{{ auth_funnel_stats.survey_answered }}</strong><span>Answered</span></div>
           <div><strong>{{ auth_funnel_stats.survey_dismissed }}</strong><span>Dismissed</span></div>
+          <div><strong>{{ auth_funnel_stats.survey_login_status.visitor }}</strong><span>Visitor answers</span></div>
+          <div><strong>{{ auth_funnel_stats.survey_login_status.logged_in }}</strong><span>Logged-in answers</span></div>
         </div>
         <div class="analytics-big-numbers">
           <div><strong>{% if auth_funnel_stats.exit_duration_minutes.login is not none %}{{ auth_funnel_stats.exit_duration_minutes.login }} min{% else %}—{% endif %}</strong><span>Average time before leaving login</span></div>
@@ -620,8 +646,8 @@
           <div>
             <h4>{{ title }}</h4>
             {% if auth_funnel_stats.exit_reasons[page] %}
-            <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Reason</th><th>Responses</th></tr></thead><tbody>
-              {% for item in auth_funnel_stats.exit_reasons[page] %}<tr><td>{{ item.label }}</td><td>{{ item.count }}</td></tr>{% endfor %}
+            <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Reason</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>
+              {% for item in auth_funnel_stats.exit_reasons[page] %}<tr><td>{{ item.label }}</td><td>{{ item.login_status.visitor }}</td><td>{{ item.login_status.logged_in }}</td><td>{{ item.login_status.unknown }}</td></tr>{% endfor %}
             </tbody></table></div>
             {% else %}<p class="analytics-card-note">No answers yet.</p>{% endif %}
             <h4>How they left</h4>
@@ -638,7 +664,7 @@
             {% else %}<p class="analytics-card-note">No source data yet.</p>{% endif %}
             <h4>Feedback shown after 10 seconds</h4>
             <p class="analytics-card-note">Shown: {{ auth_funnel_stats.stage_feedback[page].shown }} · Answered: {{ auth_funnel_stats.stage_feedback[page].answered }} · Dismissed: {{ auth_funnel_stats.stage_feedback[page].dismissed }}</p>
-            {% if auth_funnel_stats.stage_feedback[page].reasons %}<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Reason</th><th>Responses</th></tr></thead><tbody>{% for item in auth_funnel_stats.stage_feedback[page].reasons %}<tr><td>{{ item.label }}</td><td>{{ item.count }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+            {% if auth_funnel_stats.stage_feedback[page].reasons %}<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Reason</th><th>Visitors</th><th>Logged in</th><th>Unknown</th></tr></thead><tbody>{% for item in auth_funnel_stats.stage_feedback[page].reasons %}<tr><td>{{ item.label }}</td><td>{{ item.login_status.visitor }}</td><td>{{ item.login_status.logged_in }}</td><td>{{ item.login_status.unknown }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
           </div>
           {% endfor %}
         </div>

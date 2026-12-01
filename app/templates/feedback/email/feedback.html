@@ -9,14 +9,7 @@
   <strong>Follow-up contact:</strong> {{ follow_up_contact if allow_follow_up and follow_up_contact else "Not provided" }}
 </p>
 
-<p>
-  <strong>Submitted by:</strong><br>
-  {% if is_authenticated and user %}
-  Username: {{ user.username }}
-  {% else %}
-  Anonymous / not logged in
-  {% endif %}
-</p>
+<p><strong>Login status:</strong> {{ "Logged in" if is_authenticated else "Visitor" }}</p>
 
 <p><strong>Feedback message:</strong></p>
 <div style="white-space: pre-line;">{{ message }}</div>

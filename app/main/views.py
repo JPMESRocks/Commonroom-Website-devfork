@@ -35,6 +35,7 @@ from ..models import (
     PostPageFeedback,
     OnboardingFeedback,
     ExperienceFeedback,
+    GeneralFeedback,
     post_likes,
 )
 from ..tag_matching import match_tags, get_model
@@ -213,6 +214,8 @@ def _analytics_database_start():
         (VisitPurposeSurveyEvent, VisitPurposeSurveyEvent.created_at),
         (PostPageFeedback, PostPageFeedback.created_at),
         (OnboardingFeedback, OnboardingFeedback.created_at),
+        (ExperienceFeedback, ExperienceFeedback.created_at),
+        (GeneralFeedback, GeneralFeedback.created_at),
     )
     earliest_values = [
         db.session.query(func.min(column)).scalar()
@@ -742,8 +745,16 @@ def _build_auth_funnel_stats(first_bucket_start, audience_filter="all"):
     totals["survey_shown"] = sum(1 for event in exit_events if event.event_type == "survey_shown")
     totals["survey_answered"] = sum(1 for event in exit_events if event.event_type == "survey_answered")
     totals["survey_dismissed"] = sum(1 for event in exit_events if event.event_type == "survey_dismissed")
+    totals["survey_login_status"] = _feedback_login_status_counts([
+        event for event in exit_events if event.event_type == "survey_answered"
+    ])
     totals["exit_reasons"] = {
-        page: [{"label": label, "count": reason_counts[page][key]} for key, label in reason_labels.items() if reason_counts[page][key]]
+        page: [{"label": label, "count": reason_counts[page][key],
+                "login_status": _feedback_login_status_counts([
+                    event for event in exit_events if event.event_type == "survey_answered"
+                    and event.page_key == page and event.reason == key
+                ])}
+               for key, label in reason_labels.items() if reason_counts[page][key]]
         for page in ("login", "register")
     }
     exit_durations = {
@@ -785,7 +796,12 @@ def _build_auth_funnel_stats(first_bucket_start, audience_filter="all"):
             "shown": sum(1 for event in exit_events if event.event_type == "stage_shown" and event.page_key == page),
             "answered": sum(1 for event in exit_events if event.event_type == "stage_answered" and event.page_key == page),
             "dismissed": sum(1 for event in exit_events if event.event_type == "stage_dismissed" and event.page_key == page),
-            "reasons": [{"label": label, "count": Counter(event.reason for event in exit_events if event.event_type == "stage_answered" and event.page_key == page)[key]} for key, label in reason_labels.items() if Counter(event.reason for event in exit_events if event.event_type == "stage_answered" and event.page_key == page)[key]],
+            "reasons": [{"label": label, "count": Counter(event.reason for event in exit_events if event.event_type == "stage_answered" and event.page_key == page)[key],
+                         "login_status": _feedback_login_status_counts([
+                             event for event in exit_events if event.event_type == "stage_answered"
+                             and event.page_key == page and event.reason == key
+                         ])}
+                        for key, label in reason_labels.items() if Counter(event.reason for event in exit_events if event.event_type == "stage_answered" and event.page_key == page)[key]],
         }
         for page in ("login", "register")
     }
@@ -905,6 +921,8 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
     snapshot['visit_purpose_survey_stats'] = _build_visit_purpose_survey_stats(visit_timeline["first_bucket_start"])
     snapshot['post_page_feedback_stats'] = _build_post_page_feedback_stats(visit_timeline["first_bucket_start"])
     snapshot['onboarding_feedback_stats'] = _build_onboarding_feedback_stats(visit_timeline["first_bucket_start"])
+    snapshot['experience_feedback_stats'] = _build_experience_feedback_stats(visit_timeline["first_bucket_start"])
+    snapshot['general_feedback_stats'] = _build_general_feedback_stats(visit_timeline["first_bucket_start"])
     snapshot['chat_request_delivery_stats'] = _build_chat_request_delivery_stats(visit_timeline["first_bucket_start"])
     event_counts = Counter(
         event.event_type
@@ -1262,16 +1280,23 @@ def visit_purpose_survey():
     event_type = 'answered' if choice else 'dismissed'
     if audience not in {'new', 'new_followup', 'existing', 'visitor'}:
         abort(400)
+    if (audience == 'visitor') == current_user.is_authenticated:
+        abort(400)
     allowed = {'new': {'curiosity', 'support', 'recommendation', 'event', 'other'},
                'new_followup': {'advice', 'share', 'private_chat', 'information', 'reading', 'unsure'},
                'existing': {'read', 'share', 'post', 'reply', 'checkin', 'chat', 'other', 'advice', 'listening', 'reassurance', 'resources', 'connection', 'unsure', 'understanding', 'feel_less_alone', 'new_perspective', 'be_heard', 'quiet_space', 'curious', 'new_post', 'routine'},
                'visitor': {'read', 'post', 'reply', 'checkin', 'chat', 'other'}}
     if choice and choice not in allowed[audience]:
         abort(400)
-    token = session.get('visit_purpose_survey_token') if not current_user.is_authenticated else None
-    db.session.add(VisitPurposeSurveyEvent(user_id=current_user.id if current_user.is_authenticated else None,
-                                           visitor_token=token, audience=audience,
-                                           event_type=event_type, choice=choice))
+    answered_at = datetime.now(timezone.utc)
+    db.session.add(VisitPurposeSurveyEvent(
+        audience=audience, event_type=event_type, choice=choice,
+        is_logged_in=current_user.is_authenticated, created_at=answered_at,
+    ))
+    if current_user.is_authenticated:
+        current_user.last_visit_purpose_survey_at = answered_at
+    else:
+        session['visit_purpose_survey_last_at'] = answered_at.isoformat()
     if audience == 'new':
         session['visit_purpose_survey_followup'] = 'needs'
     elif audience == 'new_followup' or event_type == 'dismissed':
@@ -1281,7 +1306,6 @@ def visit_purpose_survey():
         if audience in {'existing', 'visitor'}:
             session['visit_purpose_survey_cycle_index'] = session.get('visit_purpose_survey_cycle_index', 0) + 1
         if audience in {'existing', 'visitor'}:
-            from datetime import datetime, timezone, timedelta
             session['visit_purpose_survey_snoozed_until'] = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
     session.modified = True
     db.session.commit()
@@ -1333,7 +1357,10 @@ def onboarding_feedback():
         if profile_status not in (None, 'yes', 'no'):
             abort(400)
         if existing is None:
-            existing = OnboardingFeedback(choice=choice, profile_status=profile_status)
+            existing = OnboardingFeedback(
+                choice=choice, profile_status=profile_status,
+                is_logged_in=current_user.is_authenticated,
+            )
             db.session.add(existing)
             db.session.commit()
             session['onboarding_feedback_id'] = existing.id
@@ -1364,6 +1391,7 @@ def data_and_privacy():
 def feedback():
     form = FeedbackForm()
     if form.validate_on_submit():
+        contact = form.follow_up_contact.data if form.allow_follow_up.data else None
         send_email(
             'contact@commonroom.ch',
             'Test phase feedback',
@@ -1372,11 +1400,19 @@ def feedback():
             category=form.category.data,
             feedback_type=form.feedback_type.data,
             allow_follow_up=form.allow_follow_up.data,
-            follow_up_contact=form.follow_up_contact.data if form.allow_follow_up.data else None,
+            follow_up_contact=contact,
             message=form.message.data,
             is_authenticated=current_user.is_authenticated,
-            user=current_user._get_current_object() if current_user.is_authenticated else None,
         )
+        db.session.add(GeneralFeedback(
+            category=form.category.data,
+            feedback_type=form.feedback_type.data,
+            message=form.message.data,
+            allow_follow_up=form.allow_follow_up.data,
+            follow_up_contact=contact,
+            is_logged_in=current_user.is_authenticated,
+        ))
+        db.session.commit()
         flash('Your feedback has been sent. Thanks for helping improve CommonRoom.')
         return redirect(url_for('main.feedback'))
     return render_template('feedback.html', form=form, active_page='feedback')
@@ -1495,7 +1531,7 @@ def track_auth_funnel_event():
     referrer_path = str(payload.get("referrer_path") or "").strip()[:255] or None
     event = AuthFunnelEvent(
         attempt_id=attempt.id,
-        user_id=current_user.id if current_user.is_authenticated else None,
+        is_logged_in=current_user.is_authenticated,
         event_type=event_type,
         reason=reason,
         page_key=page_key,
@@ -1521,7 +1557,8 @@ def post_page_feedback():
             abort(400)
         existing = db.session.get(PostPageFeedback, session.get('post_feedback_missing_id')) if session.get('post_feedback_missing_id') else None
         if existing is None or existing.kind != 'missing':
-            existing = PostPageFeedback(kind='missing', message=message)
+            existing = PostPageFeedback(kind='missing', message=message,
+                                        is_logged_in=current_user.is_authenticated)
             db.session.add(existing)
             db.session.commit()
             session['post_feedback_missing_id'] = existing.id
@@ -1533,7 +1570,8 @@ def post_page_feedback():
             abort(400)
         existing = db.session.get(PostPageFeedback, session.get('post_feedback_reason_id')) if session.get('post_feedback_reason_id') else None
         if existing is None or existing.kind != 'reason':
-            existing = PostPageFeedback(kind='reason', choice=choice)
+            existing = PostPageFeedback(kind='reason', choice=choice,
+                                        is_logged_in=current_user.is_authenticated)
             db.session.add(existing)
             db.session.commit()
             session['post_feedback_reason_id'] = existing.id
@@ -1631,7 +1669,10 @@ def experience_feedback():
     session_key = f'experience_feedback_{context}_id'
     existing = db.session.get(ExperienceFeedback, session.get(session_key)) if session.get(session_key) else None
     if existing is None or existing.context != context:
-        existing = ExperienceFeedback(context=context, choice=choice, follow_up=follow_up)
+        existing = ExperienceFeedback(
+            context=context, choice=choice, follow_up=follow_up,
+            is_logged_in=current_user.is_authenticated,
+        )
         db.session.add(existing)
         db.session.commit()
         session[session_key] = existing.id
@@ -2382,8 +2423,6 @@ def edit_profile_admin(id):
 
 @main.route('/tags')
 def tag_search():
-    if not current_user.is_authenticated:
-        return redirect(url_for('auth.login', next=request.url, gate=1))
     all_tags = Tag.library_names()
     profile_label_choices = [("__none__", "No label")] + User.PROFILE_LABEL_CHOICES
     initial_tag_query = request.args.get('topics', '', type=str).strip()
@@ -2443,7 +2482,6 @@ def tag_search_preview_api():
     ]})
 
 @main.route('/tags/search')
-@login_required
 def tag_search_api():
     query = request.args.get('q', '', type=str).strip()
     requested_profile_labels = {
@@ -2512,7 +2550,15 @@ def tag_search_api():
                     {
                         "id": u.id,
                         "username": u.username,
-                        "profile_url": url_for('main.user', username=u.username),
+                        "profile_url": (
+                            url_for('main.user', username=u.username)
+                            if current_user.is_authenticated
+                            else url_for(
+                                'auth.login',
+                                next=url_for('main.user', username=u.username),
+                                gate=1,
+                            )
+                        ),
                         "matching_tags": matching_tags,
                         "match_reason": reason,
                         "name": u.name or "",
@@ -2697,17 +2743,28 @@ def edit_starter_post_admin(post_id):
 
 def _build_visit_purpose_survey_stats(first_bucket_start):
     rows = (VisitPurposeSurveyEvent.query
-            .outerjoin(User, VisitPurposeSurveyEvent.user_id == User.id)
-            .outerjoin(Role, User.role_id == Role.id)
             .filter(VisitPurposeSurveyEvent.event_type == 'answered')
             .filter(VisitPurposeSurveyEvent.created_at >= first_bucket_start)
-            .filter(or_(VisitPurposeSurveyEvent.user_id.is_(None), Role.name.is_(None), Role.name != 'Administrator'))
             .all())
     grouped = defaultdict(Counter)
     for row in rows:
-        audience = 'visitor_then_logged_in' if row.audience == 'visitor' and row.user_id else row.audience
-        grouped[audience][row.choice or 'unknown'] += 1
-    return {audience: dict(counts) for audience, counts in grouped.items()}
+        grouped[row.audience][row.choice or 'unknown'] += 1
+    return {
+        'audiences': {audience: dict(counts) for audience, counts in grouped.items()},
+        'login_status': _feedback_login_status_counts(rows),
+    }
+
+
+def _feedback_login_status_counts(rows):
+    return {
+        'visitor': sum(row.is_logged_in is False for row in rows),
+        'logged_in': sum(row.is_logged_in is True for row in rows),
+        'unknown': sum(row.is_logged_in is None for row in rows),
+    }
+
+
+def _feedback_status_label(row):
+    return 'Logged in' if row.is_logged_in is True else 'Visitor' if row.is_logged_in is False else 'Unknown'
 
 
 POST_FEEDBACK_CHOICES = {
@@ -2750,9 +2807,22 @@ def _build_post_page_feedback_stats(first_bucket_start):
         'total': len(rows),
         'reasons': len(reasons),
         'missing_notes': sum(row.kind == 'missing' for row in rows),
+        'login_status': _feedback_login_status_counts(rows),
         'choices': [(label, sum(row.choice == key for row in reasons)) for key, label in POST_FEEDBACK_CHOICES.items()],
+        'choice_statuses': [
+            (label, _feedback_login_status_counts([row for row in reasons if row.choice == key]))
+            for key, label in POST_FEEDBACK_CHOICES.items()
+        ],
         'followups': [
             (POST_FEEDBACK_CHOICES[choice], label, sum(row.choice == choice and row.follow_up == key for row in reasons))
+            for choice, options in POST_FEEDBACK_FOLLOWUPS.items()
+            for key, label in options.items()
+        ],
+        'followup_statuses': [
+            (POST_FEEDBACK_CHOICES[choice], label,
+             _feedback_login_status_counts([
+                 row for row in reasons if row.choice == choice and row.follow_up == key
+             ]))
             for choice, options in POST_FEEDBACK_FOLLOWUPS.items()
             for key, label in options.items()
         ],
@@ -2761,6 +2831,7 @@ def _build_post_page_feedback_stats(first_bucket_start):
                 'source': 'Top note' if row.kind == 'missing' else POST_FEEDBACK_CHOICES.get(row.choice, 'Posts question'),
                 'text': row.message,
                 'created_at': row.created_at,
+                'login_status': _feedback_status_label(row),
             }
             for row in messages[:30]
         ],
@@ -2774,14 +2845,61 @@ def _build_onboarding_feedback_stats(first_bucket_start):
             .all())
     return {
         'total': len(rows),
+        'login_status': _feedback_login_status_counts(rows),
         'choices': [(label, sum(row.choice == key for row in rows))
                     for key, label in ONBOARDING_FEEDBACK_CHOICES.items()],
+        'choice_statuses': [
+            (label, _feedback_login_status_counts([row for row in rows if row.choice == key]))
+            for key, label in ONBOARDING_FEEDBACK_CHOICES.items()
+        ],
         'profile_statuses': [
             ('Has a profile', sum(row.profile_status == 'yes' for row in rows)),
             ('No profile yet', sum(row.profile_status == 'no' for row in rows)),
             ('Not specified', sum(row.profile_status is None for row in rows)),
         ],
         'details': [row for row in rows if row.detail][:30],
+    }
+
+
+def _build_experience_feedback_stats(first_bucket_start):
+    rows = (ExperienceFeedback.query
+            .filter(ExperienceFeedback.created_at >= first_bucket_start)
+            .order_by(ExperienceFeedback.created_at.desc(), ExperienceFeedback.id.desc())
+            .all())
+    contexts = ('tag_search', 'profile', 'chat', 'privacy')
+    return {
+        'total': len(rows),
+        'login_status': _feedback_login_status_counts(rows),
+        'contexts': [
+            (context, _feedback_login_status_counts([row for row in rows if row.context == context]))
+            for context in contexts
+        ],
+        'answers': [
+            (context, choice, follow_up,
+             _feedback_login_status_counts([
+                 row for row in rows
+                 if row.context == context and row.choice == choice and row.follow_up == follow_up
+             ]))
+            for context, choice, follow_up in sorted({
+                (row.context, row.choice, row.follow_up) for row in rows
+            }, key=lambda item: (item[0], item[1], item[2] or ''))
+        ],
+    }
+
+
+def _build_general_feedback_stats(first_bucket_start):
+    rows = (GeneralFeedback.query
+            .filter(GeneralFeedback.created_at >= first_bucket_start)
+            .order_by(GeneralFeedback.created_at.desc(), GeneralFeedback.id.desc())
+            .all())
+    return {
+        'total': len(rows),
+        'login_status': _feedback_login_status_counts(rows),
+        'categories': [
+            (category, _feedback_login_status_counts([row for row in rows if row.category == category]))
+            for category in sorted({row.category for row in rows})
+        ],
+        'recent': rows[:30],
     }
 
 

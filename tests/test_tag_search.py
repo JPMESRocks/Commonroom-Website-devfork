@@ -80,7 +80,20 @@ class TagSearchTestCase(unittest.TestCase):
                 "matching_tags": ["burnout"],
             }],
         )
-        self.assertEqual(self.client.get("/tags/search").status_code, 302)
+        self.assertEqual(self.client.get("/tags/search").status_code, 200)
+
+    def test_guest_can_use_full_search_but_profile_links_require_sign_in(self):
+        matching_user = self._create_user("match@ethz.ch", "guest-search-match")
+        matching_user.tags.append(Tag.query.filter_by(name="burnout").one())
+        db.session.commit()
+
+        response = self.client.get("/tags/search", query_string={"tags": "burnout"})
+
+        self.assertEqual(response.status_code, 200)
+        profile = response.get_json()["matches"][0]["users"][0]
+        self.assertEqual(profile["username"], "guest-search-match")
+        self.assertIn("/auth/login", profile["profile_url"])
+        self.assertIn("next=/user/guest-search-match", profile["profile_url"])
 
     def test_guest_preview_prioritizes_multiple_shared_tags_and_limits_profiles(self):
         both = self._create_user("both@ethz.ch", "both-tags")

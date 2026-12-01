@@ -8,7 +8,7 @@ from flask import current_app
 from flask_login import login_user, login_required, logout_user, current_user
 from sqlalchemy.exc import IntegrityError
 from . import auth     #importiert auth object aus __init__.py
-from ..models import User, LoginEvent, WeeklyCheckInResponse, VisitPurposeSurveyEvent, PageVisit
+from ..models import User, LoginEvent, WeeklyCheckInResponse, PageVisit
 from .forms import LoginForm, OIDCLinkAccountForm, OIDCProfileForm, RegistrationForm, ChangePasswordForm, ChangeEmailForm, ResetForm, EmailForm, canonicalize_eth_email
 from .. import db, oauth
 from ..email import send_email
@@ -34,7 +34,7 @@ def _login_with_demo_mode(user, remember=False):
         db.session.add(LoginEvent(user_id=user.id))
         db.session.commit()
     _claim_anonymous_page_visits(user)
-    _claim_visit_purpose_surveys(user)
+    _carry_visit_purpose_survey_schedule(user)
     session.pop('profile_nudge_dismissed', None)
     session.pop('profile_nudge_shown', None)
     _claim_anonymous_checkins(user)
@@ -53,16 +53,17 @@ def _claim_anonymous_page_visits(user):
     db.session.commit()
 
 
-def _claim_visit_purpose_surveys(user):
-    token = session.get('visit_purpose_survey_token')
-    if not token:
-        return
-    rows = VisitPurposeSurveyEvent.query.filter_by(visitor_token=token, user_id=None).all()
-    if not rows:
-        return
-    for row in rows:
-        row.user_id = user.id
-    db.session.commit()
+def _carry_visit_purpose_survey_schedule(user):
+    visitor_last_at = session.get('visit_purpose_survey_last_at')
+    if visitor_last_at:
+        try:
+            answered_at = datetime.fromisoformat(visitor_last_at)
+        except ValueError:
+            answered_at = None
+        if answered_at and (user.last_visit_purpose_survey_at is None or
+                            answered_at.replace(tzinfo=None) > user.last_visit_purpose_survey_at.replace(tzinfo=None)):
+            user.last_visit_purpose_survey_at = answered_at
+            db.session.commit()
     session.pop('visit_purpose_survey_token', None)
 
 

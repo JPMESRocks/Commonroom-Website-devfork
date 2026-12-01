@@ -81,7 +81,6 @@ def create_app(config_name):
     @app.context_processor
     def inject_session_timeout():
         from .admin_demo import is_admin_demo_mode
-        from .models import VisitPurposeSurveyEvent
         from datetime import timedelta
 
         notification_payload = {"items": [], "has_unseen": False}
@@ -95,33 +94,29 @@ def create_app(config_name):
 
         visit_purpose_survey = None
         survey_endpoints = {'main.analytics', 'main.admin_sunday_checkins', 'main.post', 'main.onboarding', 'auth.login', 'auth.register'}
-        if request.endpoint not in survey_endpoints and not (request.endpoint or '').startswith('static'):
+        if (request.endpoint not in survey_endpoints
+                and not (request.endpoint or '').startswith('static')
+                and not (current_user.is_authenticated and current_user.is_administrator())):
             now = datetime.now(timezone.utc)
-            survey_user_id = current_user.id if current_user.is_authenticated else None
-            if survey_user_id:
+            if current_user.is_authenticated:
                 member_since = current_user.member_since
                 if member_since and member_since.tzinfo is None:
                     member_since = member_since.replace(tzinfo=timezone.utc)
-                latest = (VisitPurposeSurveyEvent.query.filter_by(user_id=survey_user_id)
-                          .order_by(VisitPurposeSurveyEvent.created_at.desc()).first())
+                latest_at = current_user.last_visit_purpose_survey_at
                 # The onboarding question is shown only once, on the first
                 # authenticated visit after registration. Afterwards every
                 # three-day cycle uses the current-visit question.
-                audience = ('new' if not latest and member_since and
+                audience = ('new' if not latest_at and member_since and
                             member_since >= now - timedelta(days=3) else 'existing')
             else:
-                # Keep the anonymous survey identity in a persistent browser
-                # session so reloads cannot create a fresh visitor token.
                 session.permanent = True
-                visitor_token = session.get('visit_purpose_survey_token')
-                if not visitor_token:
-                    import secrets
-                    visitor_token = secrets.token_urlsafe(24)
-                    session['visit_purpose_survey_token'] = visitor_token
                 audience = 'visitor'
-                latest = (VisitPurposeSurveyEvent.query.filter_by(visitor_token=visitor_token)
-                          .order_by(VisitPurposeSurveyEvent.created_at.desc()).first())
-            latest_at = latest.created_at if latest else None
+                latest_at = session.get('visit_purpose_survey_last_at')
+            if isinstance(latest_at, str):
+                try:
+                    latest_at = datetime.fromisoformat(latest_at)
+                except ValueError:
+                    latest_at = None
             if latest_at and latest_at.tzinfo is None:
                 latest_at = latest_at.replace(tzinfo=timezone.utc)
             followup = session.get('visit_purpose_survey_followup') == 'needs'
