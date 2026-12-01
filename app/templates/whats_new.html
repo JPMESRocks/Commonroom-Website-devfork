@@ -6,6 +6,34 @@
   <h1>Small updates for CommonRoom</h1>
 
   <div class="whats-new-card">
+    <p class="whats-new-date"><time datetime="2026-12-01">December 1, 2026</time></p>
+    <h2>Explore Tagsearch before signing in</h2>
+    <p>You can now open Tagsearch as a visitor, search for a topic, select several tags and see matching profiles. To open someone's full profile or start a private conversation, you will be asked to sign in.</p>
+    <a class="whats-new-link" href="{{ url_for('main.tag_search') }}">Explore tags →</a>
+  </div>
+
+  <div class="whats-new-card">
+    <p class="whats-new-date"><time datetime="2026-12-01">December 1, 2026</time></p>
+    <h2>Tell us what works and what is missing</h2>
+    <p>The Feedback tab lets you send a quick note from anywhere. You will also find short, optional questions on Posts, Onboarding, Tagsearch, profiles, chats and the privacy page. You do not need an account to answer the questions available to visitors.</p>
+    <p>Feedback records whether you were signed in, but does not attach your account username. If you want a reply, you can enter a username or email address yourself in the contact field on the <a class="whats-new-inline-link" href="{{ url_for('main.feedback') }}">Feedback page</a>.</p>
+  </div>
+
+  <div class="whats-new-card">
+    <p class="whats-new-date"><time datetime="2026-11-22">November 22, 2026</time></p>
+    <h2>Your CommonRoom is now a dashboard</h2>
+    <p>The home page shows recent posts, tags, the Sunday Check-in and chats together. Hover over a tile on a computer or tap it on a phone to see a larger preview. A second tap opens that part of CommonRoom. Visitors can look around first; signed-in members also see their own room and chats.</p>
+    <a class="whats-new-link" href="{{ url_for('main.index') }}">Explore the dashboard →</a>
+  </div>
+
+  <div class="whats-new-card">
+    <p class="whats-new-date"><time datetime="2026-11-17">November 17, 2026</time></p>
+    <h2>Find the posts you want to read</h2>
+    <p>Browse posts by topic or post type, then sort them by recent activity, replies or what others related to. You can also look for unanswered posts or conversations people are still thinking about. It is fine to read without posting.</p>
+    <a class="whats-new-link" href="{{ url_for('main.post') }}">Browse posts →</a>
+  </div>
+
+  <div class="whats-new-card">
     <p class="whats-new-date"><time datetime="2026-10-24">October 24, 2026</time></p>
     <h2>Delete your chat messages</h2>
     <p>You can now delete your own private-chat messages. The message stays in the conversation as a placeholder with the date and time it was deleted.</p>
@@ -32,7 +60,7 @@
     <p class="whats-new-date"><time datetime="2026-10-04">October 4, 2026</time></p>
     <h2>Weekly Sunday Check-in</h2>
     <p>The public <a class="whats-new-inline-link" href="{{ url_for('main.public_checkin', _anchor='weekly-checkin') }}">one-question check-in</a> stays open all week, until the next Sunday, so you can answer whenever it suits you.</p>
-    <p>Every Sunday, a new <a class="whats-new-inline-link" href="{{ checkin.post_url or url_for('main.post') }}">check-in post</a> appears with four poll questions. It remains open for the same week, and you can answer or change your choices during that time.</p>
+    <p>When a <a class="whats-new-inline-link" href="{{ checkin.post_url or url_for('main.post') }}">Sunday Check-in post</a> is available, you can also answer its poll questions or join the conversation in the replies.</p>
   </div>
   <div class="whats-new-card">
     <p class="whats-new-date"><time datetime="2026-10-01">October 1, 2026</time></p>
