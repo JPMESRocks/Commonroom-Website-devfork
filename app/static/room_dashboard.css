@@ -1,0 +1,278 @@
+/* The homepage features live in their own tiles. */
+.landing-feature-page.room-dashboard {
+  width:min(1140px,calc(100vw - 36px));
+}
+
+.room-dashboard-grid.landing-feature-list {
+  height:clamp(748px,calc(100vh - 150px),820px);
+  min-height:748px;
+  grid-template-rows:minmax(390px,1.1fr) minmax(340px,.9fr);
+}
+
+.room-dashboard-grid > .room-tile.landing-feature-item {
+  position:relative;
+  z-index:0;
+  gap:12px;
+  padding:16px 18px;
+  overflow:hidden;
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+
+.room-dashboard-grid > .room-tile.landing-feature-item:hover,
+.room-dashboard-grid > .room-tile.landing-feature-item:focus-within {
+  z-index:2;
+  border-color:#bf9c91;
+  box-shadow:0 20px 38px rgba(81,48,38,.18);
+  transform:translateY(-3px) scale(1.025);
+}
+
+.room-dashboard-grid .room-tile-heading { flex:none; }
+.room-dashboard-grid .room-tile-heading p { display:block; }
+.room-dashboard-grid .room-tile-heading h2 { font-size:clamp(21px,2vw,28px); }
+
+.room-tile-footer-link,
+.room-dashboard-grid .room-chat-open.room-tile-footer-link {
+  display:inline-flex;
+  flex:none;
+  align-self:flex-start;
+  align-items:center;
+  margin-top:auto;
+  color:#843e57;
+  font-size:13px;
+  font-weight:700;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+.room-dashboard-grid .room-post-feed.post-page-list,
+.room-dashboard-grid .room-chat-feed.chat-conversation-list {
+  display:flex;
+  height:auto;
+  min-height:0;
+  flex:1 1 auto;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:9px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+
+.room-dashboard-grid .room-post-feed.post-page-list > .post,
+.room-dashboard-grid .room-post-feed.post-page-list > .post:nth-child(n+3) {
+  display:grid;
+  flex:0 0 auto;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  gap:8px;
+  min-height:0;
+  padding:10px;
+  overflow:visible;
+}
+
+.room-dashboard-grid .room-post-feed .post-card-date { grid-column:1 / -1; }
+.room-dashboard-grid .room-post-feed .profile-thumbnail { grid-column:1; }
+.room-dashboard-grid .room-post-feed .profile-thumbnail img { width:30px; height:30px; }
+.room-dashboard-grid .room-post-feed .post-content { grid-column:2; min-width:0; }
+.room-dashboard-grid .room-post-feed .room-post-reply {
+  grid-column:3;
+  align-self:center;
+  justify-self:end;
+  padding:5px 2px;
+  color:#765d42;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.room-dashboard-grid .room-post-feed .post-author,
+.room-dashboard-grid .room-post-feed .room-post-body-link { font-size:13px; }
+.room-dashboard-grid .room-post-feed .room-post-body-link { line-height:1.35; }
+.room-dashboard-grid .room-post-actions { gap:5px 8px; margin-top:7px; }
+.room-dashboard-grid .room-post-actions .post-like-button,
+.room-dashboard-grid .room-post-actions .post-thread-link { font-size:11px; }
+
+.room-dashboard-grid .room-tag-widget.tag-design-widget {
+  display:block;
+  height:auto;
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+
+.room-dashboard-grid .room-tag-widget.tag-design-widget .tag-main-column {
+  display:block;
+  height:auto;
+  min-height:0;
+  padding:12px;
+  overflow:visible;
+}
+
+.room-dashboard-grid .room-tag-widget.tag-design-widget .form-control {
+  width:100%;
+  height:auto;
+  min-height:38px;
+  padding:7px 11px;
+  font-size:13px;
+}
+
+.room-dashboard-grid .room-tag-widget.tag-design-widget h4 {
+  display:block;
+  margin:12px 0 6px;
+  font-size:14px;
+}
+
+.room-dashboard-grid .room-tag-widget .form-group { margin-bottom:9px; }
+.room-dashboard-grid .room-tag-widget .profile-label-selector { margin-bottom:9px; }
+.room-dashboard-grid .room-tag-widget .profile-label-selector summary { min-height:34px; padding:7px 10px; font-size:12px; }
+.room-dashboard-grid .room-tag-widget .profile-label-selector-option { font-size:12px; }
+.room-dashboard-grid .room-tag-widget .tag-list { margin-bottom:7px; }
+.room-dashboard-grid .room-tag-widget .tag-list .label { margin-bottom:4px !important; font-size:11px; }
+.room-dashboard-grid .room-tag-widget .tag-list [role="button"]:focus-visible { outline:2px solid #853e61; outline-offset:2px; }
+
+.room-tag-suggestions { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 10px; }
+.room-tag-suggestions button {
+  padding:4px 8px;
+  border:1px solid #dbc7bf;
+  border-radius:999px;
+  background:#f5ede7;
+  color:#63394b;
+  font-family:inherit;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.2;
+  cursor:pointer;
+}
+.room-tag-suggestions button[aria-pressed="true"] { border-color:#843e57; background:#843e57; color:#fff; }
+.room-tag-suggestions button:focus-visible { outline:2px solid #843e57; outline-offset:2px; }
+
+.room-tag-existing { margin-bottom:9px; }
+.room-tag-existing summary { width:max-content; color:#763c51; cursor:pointer; font-size:12px; font-weight:700; }
+.room-tag-existing .tag-list { max-height:120px; margin-top:7px; overflow-y:auto; }
+
+.room-dashboard-grid .room-tag-widget .tag-results > div:not(.tag-matching-profiles-section) { padding:8px 10px; }
+.room-dashboard-grid .room-tag-widget .tag-matching-profiles-grid { grid-template-columns:1fr; }
+.room-dashboard-grid .room-tag-widget .tag-matching-profile-card { padding:9px; }
+.room-dashboard-grid .room-tag-widget .tag-matching-profiles-heading h4 { font-size:16px; }
+.room-dashboard-grid .room-tag-widget #tag-search-status { margin:0 0 5px; font-size:11px; }
+
+.room-checkin-content {
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+
+.room-checkin-content .weekly-checkin { width:100%; margin:0; padding:12px; }
+.room-checkin-content .weekly-checkin-heading { gap:8px; }
+.room-checkin-content .weekly-checkin-heading img { width:30px; height:30px; flex-basis:30px; }
+.room-checkin-content .weekly-checkin-kicker { display:none; }
+.room-checkin-content .weekly-checkin h2 { margin:0; font-size:16px; line-height:1.2; }
+.room-checkin-content .weekly-checkin p { margin:3px 0 0; font-size:12px; }
+.room-checkin-content .weekly-checkin-choices {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+  margin:12px 0;
+}
+.room-checkin-content .weekly-checkin-choices form { min-width:0; }
+.room-checkin-content .weekly-checkin-choice {
+  display:grid;
+  width:100%;
+  min-height:68px;
+  grid-template-columns:42px minmax(0,1fr);
+  align-items:center;
+  gap:4px 7px;
+  padding:7px;
+  border-radius:12px;
+  text-align:left;
+  white-space:normal;
+}
+.room-checkin-content .weekly-checkin-choice img { width:42px; height:42px; object-fit:contain; }
+.room-checkin-content .weekly-checkin-choice-label { font-size:11px; line-height:1.15; }
+.room-checkin-content .weekly-checkin-choice-result { grid-column:1 / -1; }
+.room-checkin-content .weekly-checkin > a { font-size:11px; }
+
+.room-dashboard-grid .room-chat-feed.chat-conversation-list { gap:8px; }
+.room-dashboard-grid .room-chat-feed > .chat-conversation-card,
+.room-dashboard-grid .room-chat-feed > .chat-conversation-card:nth-child(n+2) { display:list-item; flex:0 0 auto; }
+.room-dashboard-grid .room-chat-feed .chat-conversation-link {
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  gap:4px 8px;
+  padding:9px;
+}
+.room-dashboard-grid .room-chat-feed .chat-conversation-avatar { width:30px; height:30px; flex-basis:30px; }
+.room-dashboard-grid .room-chat-feed .chat-conversation-meta { grid-column:2; grid-row:1; min-width:0; }
+.room-dashboard-grid .room-chat-feed .chat-conversation-name,
+.room-dashboard-grid .room-chat-feed .chat-conversation-bubble { font-size:12px; line-height:1.3; }
+.room-dashboard-grid .room-chat-feed .chat-conversation-last-time { display:block; font-size:10px; }
+.room-dashboard-grid .room-chat-feed .chat-conversation-bubble {
+  display:block;
+  grid-column:1 / -1;
+  grid-row:2;
+  width:100%;
+  box-sizing:border-box;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+.room-dashboard-grid .room-welcome-privacy { text-align:center; }
+.room-dashboard-grid .room-welcome-privacy span,
+.room-dashboard-grid .room-welcome-privacy a { display:block; }
+.room-dashboard-grid .room-welcome-privacy a { margin-top:4px; }
+
+html.dark-mode .room-tile-footer-link,
+html.dark-mode .room-dashboard-grid .room-chat-open.room-tile-footer-link,
+html.dark-mode .room-tag-existing summary { color:#f2c4d5; }
+html.dark-mode .room-dashboard-grid .room-post-feed .room-post-reply { color:#e9d3b8; }
+html.dark-mode .room-tag-suggestions button { border-color:#705954; background:#473534; color:#f5e8e0; }
+html.dark-mode .room-tag-suggestions button[aria-pressed="true"] { border-color:#f2c4d5; background:#843e57; color:#fff; }
+
+@media (max-width:1000px) {
+  .room-dashboard-grid.landing-feature-list {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto minmax(440px,auto) minmax(400px,auto);
+    grid-template-areas:"welcome welcome" "community tags" "checkin chat";
+    height:auto;
+    min-height:0;
+    gap:14px;
+  }
+  .room-dashboard-grid > .room-welcome.landing-room-welcome { height:auto; }
+  .room-dashboard-grid > .room-tile.landing-feature-item { height:440px; padding:15px; }
+  .room-dashboard-grid > .room-tile-checkin,
+  .room-dashboard-grid > .room-tile-chat { height:400px; }
+}
+
+@media (max-width:650px) {
+  .landing-feature-page.room-dashboard { left:50%; width:min(520px,calc(100vw - 24px)); margin:0; transform:translateX(-50%); }
+  .room-dashboard-title-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 9px; }
+  .room-dashboard-title-row h1 { grid-column:auto; }
+  .room-dashboard-title-row .room-dashboard-mode { grid-column:auto; margin:0; }
+  .room-dashboard-grid.landing-feature-list {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+    grid-template-areas:"welcome" "community" "tags" "checkin" "chat";
+    gap:16px;
+  }
+  .room-dashboard-grid > .room-welcome.landing-room-welcome { height:auto; }
+  .room-dashboard-grid > .room-tile.landing-feature-item { height:390px; min-height:0; padding:16px; }
+  .room-dashboard-grid > .room-tile.room-tile-tags.landing-feature-item { height:470px; }
+  .room-dashboard-grid > .room-tile.room-tile-checkin.landing-feature-item { height:430px; }
+  .room-dashboard-grid > .room-tile.room-tile-chat.landing-feature-item { height:350px; }
+  .room-dashboard-grid .room-tile-heading { display:flex; gap:9px; }
+  .room-dashboard-grid .room-tile-icon { width:32px; height:32px; flex-basis:32px; font-size:21px; }
+  .room-dashboard-grid .room-tile-heading h2 { font-size:23px; }
+  .room-dashboard-grid .room-tile-heading p { font-size:12px; }
+}
+
+@media (hover:none) {
+  .room-dashboard-grid > .room-tile.landing-feature-item:hover,
+  .room-dashboard-grid > .room-tile.landing-feature-item:focus-within { transform:none; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .room-dashboard-grid > .room-tile.landing-feature-item { transition:none; }
+}

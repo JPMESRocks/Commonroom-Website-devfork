@@ -211,6 +211,7 @@
   function initTagWidget(root) {
     const mode = root.getAttribute("data-tag-widget");
     const isLandingPreview = root.classList.contains("landing-tag-preview");
+    const profilePreviewsEnabled = root.getAttribute("data-profile-preview") !== "false";
     const endpoint = root.getAttribute("data-search-endpoint");
     const allTags = JSON.parse(root.getAttribute("data-all-tags") || "[]");
     const storageKey = "commonroom_tagsearch_state";
@@ -219,6 +220,7 @@
     const resultsEl = root.querySelector("#tag-search-results");
     const existingEl = root.querySelector("#tag-existing-list");
     const selectedEl = root.querySelector("#tag-selected-list");
+    const suggestedButtons = Array.from(root.querySelectorAll("[data-suggested-tag]"));
     const profileLabelSelector = root.querySelector("#tagsearch-profile-label-selector");
     const profileLabelSummary = root.querySelector("#tagsearch-profile-label-summary");
     const profileLabelCheckboxes = profileLabelSelector
@@ -281,6 +283,7 @@
     }
 
     function showPreviewCard(user, evt) {
+      if (!profilePreviewsEnabled) return;
       ensurePreviewCard();
       if (!previewCard) return;
       showGlobalPreviewCard(
@@ -356,8 +359,25 @@
       }
     }
 
+    function makeInteractiveChip(chip) {
+      chip.setAttribute("role", "button");
+      chip.tabIndex = 0;
+      chip.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          chip.click();
+        }
+      });
+      return chip;
+    }
+
     function renderSelected() {
+      suggestedButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(selected.has(button.dataset.suggestedTag.toLowerCase())));
+      });
       if (!selectedEl) return;
+      const selectedSection = selectedEl.closest("[data-selected-tags-section]");
+      if (selectedSection) selectedSection.hidden = selected.size === 0;
       selectedEl.innerHTML = "";
       if (selected.size === 0) {
         const p = document.createElement("p");
@@ -369,7 +389,7 @@
       Array.from(selected)
         .sort()
         .forEach((tag) => {
-          const chip = createTagChip(tag, "label label-primary");
+          const chip = makeInteractiveChip(createTagChip(tag, "label label-primary"));
           chip.style.cursor = "pointer";
           chip.title = "Click to remove";
           chip.addEventListener("click", () => {
@@ -403,7 +423,7 @@
         } else if (isMatched) {
           chipClass = "label label-default tag-existing-match";
         }
-        const chip = createTagChip(tag, chipClass);
+        const chip = makeInteractiveChip(createTagChip(tag, chipClass));
         chip.style.cursor = "pointer";
         chip.addEventListener("click", () => {
           const key = tag.toLowerCase();
@@ -452,10 +472,10 @@
         row.style.marginBottom = "12px";
 
         const isExactSelectedTag = selected.has(m.name.toLowerCase());
-        const chip = createTagChip(
+        const chip = makeInteractiveChip(createTagChip(
           m.name,
           isExactSelectedTag ? "label label-primary" : "label label-info"
-        );
+        ));
         chip.style.cursor = "pointer";
         chip.title = mode === "picker" ? "Click to toggle selection" : "Click to search this tag";
         chip.addEventListener("click", () => {
@@ -575,7 +595,7 @@
             username.href = profileUrl.toString();
             username.textContent = user.username;
             username.addEventListener("click", function (evt) {
-              if (isLandingPreview) {
+              if (isLandingPreview || !profilePreviewsEnabled) {
                 return;
               }
               if (!isMobilePreviewMode()) {
@@ -680,6 +700,21 @@
         debouncedSearch();
       });
     }
+    suggestedButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const tag = button.dataset.suggestedTag.toLowerCase();
+        if (selected.has(tag)) {
+          selected.delete(tag);
+        } else {
+          selected.add(tag);
+        }
+        saveSearchState();
+        syncHidden();
+        renderSelected();
+        renderExisting();
+        runSearch();
+      });
+    });
     profileLabelCheckboxes.forEach((checkbox) => {
       checkbox.addEventListener("change", function () {
         saveSearchState();
@@ -690,7 +725,7 @@
 
     restoreSearchState();
     syncHidden();
-    ensurePreviewCard();
+    if (profilePreviewsEnabled) ensurePreviewCard();
     updateProfileLabelSummary();
     renderSelected();
     renderExisting();

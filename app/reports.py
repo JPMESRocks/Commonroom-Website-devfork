@@ -8,7 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from . import db
 from .decorators import admin_required
 from .email import send_email
-from .models import ContentReport, Message, Post
+from .models import ContentReport, Message, Post, SiteAbuseReport
+from .security import is_safe_local_redirect_target
 
 reports = Blueprint('reports', __name__)
 
@@ -33,6 +34,55 @@ def _send_report_email(report):
     report.email_sent_at = datetime.now(timezone.utc)
     db.session.commit()
     return True
+
+
+def _send_site_report_email(report):
+    path = url_for('reports.site_detail', report_id=report.id)
+    origin = (current_app.config.get('TALKTO_SITE_ORIGIN') or request.url_root).rstrip('/')
+    try:
+        send_email(
+            current_app.config['TALKTO_REPORT_EMAIL'],
+            f'Site abuse report #{report.id}',
+            'reports/site_email',
+            message_stream=current_app.config['POSTMARK_MESSAGE_STREAM_REPORT'],
+            synchronous=True,
+            report=report,
+            report_url=origin + path,
+        )
+    except Exception:
+        current_app.logger.exception('Email delivery failed for site abuse report %s', report.id)
+        return False
+    report.email_sent_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return True
+
+
+@reports.route('/reports/site', methods=['POST'])
+def create_site_report():
+    message = (request.form.get('message') or '').strip()
+    if not 10 <= len(message) <= 3000:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return jsonify(message='Please describe what happened in 10 to 3000 characters.'), 400
+        abort(400)
+
+    page_path = (request.form.get('page_path') or '').strip()
+    if len(page_path) > 255 or not is_safe_local_redirect_target(page_path):
+        page_path = url_for('main.index')
+    report = SiteAbuseReport(
+        message=message,
+        page_path=page_path,
+        reporter_id=current_user.id if current_user.is_authenticated else None,
+        reporter_username=current_user.username if current_user.is_authenticated else None,
+    )
+    db.session.add(report)
+    db.session.commit()
+    sent = _send_site_report_email(report)
+    response_message = ('Your report has been submitted. Thank you.' if sent else
+                        'Your report was saved, but its email notification is pending.')
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify(message=response_message), 201
+    flash(response_message)
+    return redirect(page_path)
 
 
 @reports.route('/reports/<target_type>/<int:target_id>', methods=['POST'])
@@ -90,8 +140,32 @@ def index():
     ).order_by(target_counts.c.report_count.desc(), ContentReport.id.desc()).paginate(
         page=request.args.get('targets_page', 1, type=int), per_page=30, error_out=False,
     )
+    site_pagination = SiteAbuseReport.query.order_by(
+        SiteAbuseReport.created_at.desc(), SiteAbuseReport.id.desc()
+    ).paginate(page=request.args.get('site_page', 1, type=int), per_page=30, error_out=False)
     return render_template('reports/index.html', pagination=pagination, totals=totals, counts=counts,
-                           pending_count=ContentReport.query.filter_by(email_sent_at=None).count())
+                           site_pagination=site_pagination, site_count=SiteAbuseReport.query.count(),
+                           pending_count=(ContentReport.query.filter_by(email_sent_at=None).count() +
+                                          SiteAbuseReport.query.filter_by(email_sent_at=None).count()))
+
+
+@reports.route('/admin/reports/site/<int:report_id>')
+@login_required
+@admin_required
+def site_detail(report_id):
+    report = SiteAbuseReport.query.get_or_404(report_id)
+    return render_template('reports/site_detail.html', report=report)
+
+
+@reports.route('/admin/reports/site/<int:report_id>/resend', methods=['POST'])
+@login_required
+@admin_required
+def site_resend(report_id):
+    report = SiteAbuseReport.query.get_or_404(report_id)
+    if report.email_sent_at is None:
+        sent = _send_site_report_email(report)
+        flash('Report email sent.' if sent else 'Email could not be sent. The report is saved; please try again later.')
+    return redirect(url_for('reports.site_detail', report_id=report.id))
 
 
 @reports.route('/admin/reports/<int:report_id>')

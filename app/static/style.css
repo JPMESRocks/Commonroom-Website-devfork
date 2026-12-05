@@ -4013,18 +4013,47 @@ html.dark-mode .chat-start-action-button {
 
 .floating-abuse-card {
   right: 0;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
 }
 
-.floating-abuse-card-link {
+.floating-abuse-form { display: grid; gap: 8px; }
+.floating-abuse-form label { margin: 0; color: #6b4a57; font-size: 13px; }
+.floating-abuse-form textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 9px 10px;
+  border: 1px solid #d9c4ce;
+  border-radius: 10px;
+  background: #fff;
+  color: #3c2a35;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.floating-abuse-form textarea:focus-visible { outline: 2px solid #8a3f61; outline-offset: 2px; }
+.floating-abuse-submit {
+  justify-self: start;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
   background: #f4e3d8;
   color: #7b5a49;
+  font-weight: 600;
+  cursor: pointer;
 }
-
-.floating-abuse-card-link:hover,
-.floating-abuse-card-link:focus {
+.floating-abuse-submit:hover,
+.floating-abuse-submit:focus-visible {
   background: #efd9cc;
   color: #6d4d3e;
 }
+.floating-abuse-submit:disabled { opacity: .6; cursor: wait; }
+.floating-abuse-status { margin: 0; color: #326844; font-size: 13px; line-height: 1.35; }
+.floating-abuse-status.is-error { color: #9d303b; }
 
 .floating-abuse-link {
   display: inline-flex;
@@ -12374,7 +12403,7 @@ html.dark-mode .room-founder-more { color:#f2c4d5; }
   position:absolute;
   z-index:2;
   top:-400px;
-  right:-135px;
+  right:-190px;
   display:flex;
   width:105px;
   height:600px;

@@ -893,8 +893,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </footer>
 {% include "reports/dialog.html" %}
 <aside class="quick-feedback" id="quick-feedback" aria-label="Quick feedback">
-  <button class="quick-feedback-toggle" type="button" aria-label="Collapse feedback tab" aria-expanded="true" aria-controls="quick-feedback-tab"><span class="quick-feedback-toggle-label" aria-hidden="true">Feedback</span><span class="quick-feedback-chevron" aria-hidden="true">&gt;</span></button>
-  <a class="quick-feedback-tab" id="quick-feedback-tab" href="{{ url_for('main.feedback') }}" role="button" aria-expanded="false" aria-controls="quick-feedback-panel">Feedback</a>
+  <a class="quick-feedback-tab" id="quick-feedback-tab" href="{{ url_for('main.feedback') }}" role="button" aria-expanded="false" aria-controls="quick-feedback-panel"><span class="quick-feedback-chevron" aria-hidden="true">&gt;</span><span class="quick-feedback-tab-label">Something annoying or missing?</span></a>
   <section class="quick-feedback-panel" id="quick-feedback-panel" aria-label="Quick feedback form" hidden>
     <button class="quick-feedback-close" type="button" aria-label="Close feedback form">&times;</button>
     <h2>Something annoying, unclear or missing?</h2>
@@ -982,16 +981,19 @@ document.addEventListener("DOMContentLoaded", function () {
         &times;
       </button>
       <div class="floating-contact-card-title">Report abuse</div>
-      <p class="floating-contact-card-text">Open your email app and send an abuse report directly.</p>
-      <a
-        class="floating-contact-card-link floating-abuse-card-link"
-        href="mailto:report-abuse@commonroom.ch?subject=Report%20abuse%20%E2%80%94%20CommonRoom%20%E2%80%94%20{% if current_user.is_authenticated %}{{ display_username(current_user)|urlencode }}{% else %}Username{% endif %}"
-      >
-        Write a report
-      </a>
+      <p class="floating-contact-card-text">Your report goes to the CommonRoom admin. You can send it without signing in.{% if current_user.is_authenticated %} Your username will be included.{% endif %}</p>
+      <form class="floating-abuse-form" action="{{ url_for('reports.create_site_report') }}" method="post" data-site-abuse-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_path" value="{{ request.path }}">
+        <label for="site-abuse-message">What happened?</label>
+        <textarea id="site-abuse-message" name="message" rows="5" minlength="10" maxlength="3000" required placeholder="Tell us what you want to report."></textarea>
+        <button type="submit" class="floating-abuse-submit">Send report</button>
+        <p class="floating-abuse-status" role="status" aria-live="polite" hidden></p>
+      </form>
     </div>
   </details>
 </div>
+<script defer src="{{ url_for('static', filename='site_abuse_report.js') }}"></script>
 {% endblock %}
 
 <!--Blöcke wie head oder navbar oder content sind defined in bootstrap base html und können gefüllt werde, 

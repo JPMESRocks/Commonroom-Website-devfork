@@ -69,23 +69,23 @@ class BasicsTestCase(unittest.TestCase):
         self.assertNotIn(b'Keep me logged in', privacy.data)
         self.assertNotIn(b'Accounts created before edu-ID', privacy.data)
 
-    def test_mobile_scroll_preview_script_is_landing_page_only(self):
+    def test_landing_features_work_inside_tiles_without_a_preview_window(self):
         client = self.app.test_client()
 
         landing = client.get('/')
-        self.assertIn(b'landing_scroll_previews.js', landing.data)
+        self.assertEqual(landing.status_code, 200)
+        self.assertIn(b'data-tag-widget="search"', landing.data)
+        self.assertIn(b'data-search-endpoint="/tags/search"', landing.data)
+        self.assertIn(b'action="/weekly-checkin"', landing.data)
+        self.assertIn(b'value="/#room-checkin"', landing.data)
+        self.assertNotIn(b'class="landing-feature-preview"', landing.data)
 
-        onboarding = client.get('/onboarding')
-        privacy = client.get('/data-and-privacy')
-        self.assertNotIn(b'landing_scroll_previews.js', onboarding.data)
-        self.assertNotIn(b'landing_scroll_previews.js', privacy.data)
-
-    def test_landing_page_has_visible_explore_posts_button(self):
+    def test_landing_page_links_to_the_full_posts_page(self):
         response = self.app.test_client().get('/')
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'class="homepage-explore-posts-button"', response.data)
-        self.assertIn(b'Explore all posts', response.data)
+        self.assertIn(b'class="room-tile-footer-link" href="/post"', response.data)
+        self.assertIn(b'Explore the community', response.data)
 
     def test_onboarding_uses_real_profile_and_chat_structures(self):
         response = self.app.test_client().get('/onboarding')

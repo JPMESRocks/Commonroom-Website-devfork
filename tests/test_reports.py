@@ -4,7 +4,7 @@ from unittest.mock import patch
 from sqlalchemy import text
 
 from app import create_app, db
-from app.models import ContentReport, Conversation, Message, Post, Role, User
+from app.models import ContentReport, Conversation, Message, Post, Role, SiteAbuseReport, User
 
 
 class ContentReportsTestCase(unittest.TestCase):
@@ -146,3 +146,77 @@ class ContentReportsTestCase(unittest.TestCase):
         self.assertNotIn(b'href="/admin/reports"', response.data)
         self.login(self.admin)
         self.assertIn(b'href="/admin/reports"', self.client.get('/post').data)
+
+    def test_visitor_can_submit_site_report_without_email_app(self):
+        homepage = self.client.get('/').data
+        self.assertIn(b'action="/reports/site"', homepage)
+        self.assertIn(b'name="message"', homepage)
+        self.assertNotIn(b'mailto:report-abuse@commonroom.ch', homepage)
+
+        response = self.client.post('/reports/site', data={
+            'message': 'The community page showed content that worried me.',
+            'page_path': '/post',
+        }, headers={'X-Requested-With': 'XMLHttpRequest'})
+        self.assertEqual(response.status_code, 201)
+        report = SiteAbuseReport.query.one()
+        self.assertEqual(report.page_path, '/post')
+        self.assertIsNone(report.reporter_id)
+        self.assertIsNone(report.reporter_username)
+        self.assertIsNotNone(report.email_sent_at)
+        payload = self.mail.call_args.args[1]
+        self.assertEqual(payload['To'], 'report-abuse@commonroom.ch')
+        self.assertIn(f'https://commonroom.ch/admin/reports/site/{report.id}#reported-content',
+                      payload['TextBody'])
+        self.assertNotIn(report.message, payload['TextBody'])
+
+    def test_site_report_is_visible_only_to_admin_and_escapes_message(self):
+        self.login(self.reporter)
+        response = self.client.post('/reports/site', data={
+            'message': '<script>alert("report")</script> Something happened.',
+            'page_path': '/rules',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, '/rules')
+        report = SiteAbuseReport.query.one()
+        self.assertEqual(report.reporter_id, self.reporter.id)
+        self.assertEqual(report.reporter_username, self.reporter.username)
+
+        self.assertEqual(self.client.get(f'/admin/reports/site/{report.id}').status_code, 403)
+        self.login(self.admin)
+        listing = self.client.get('/admin/reports')
+        self.assertIn(b'1 general abuse reports', listing.data)
+        self.assertIn(b'&lt;script&gt;', listing.data)
+        detail = self.client.get(f'/admin/reports/site/{report.id}')
+        self.assertIn(b'&lt;script&gt;', detail.data)
+        self.assertNotIn(b'<script>alert("report")</script>', detail.data)
+
+    def test_site_report_validation_csrf_and_failed_mail_retry(self):
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        self.assertEqual(self.client.post('/reports/site', data={
+            'message': 'short', 'page_path': '/post',
+        }, headers=headers).status_code, 400)
+        self.assertEqual(SiteAbuseReport.query.count(), 0)
+
+        self.app.config['WTF_CSRF_ENABLED'] = True
+        self.assertEqual(self.client.post('/reports/site', data={
+            'message': 'This is a sufficiently long abuse report.', 'page_path': '/post',
+        }, headers=headers).status_code, 400)
+        self.app.config['WTF_CSRF_ENABLED'] = False
+
+        self.mail.side_effect = RuntimeError('Mail unavailable')
+        with self.assertLogs(self.app.logger, level='ERROR'):
+            response = self.client.post('/reports/site', data={
+                'message': 'This is a sufficiently long abuse report.',
+                'page_path': '//external.example',
+            }, headers=headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertIn('pending', response.json['message'])
+        report = SiteAbuseReport.query.one()
+        self.assertEqual(report.page_path, '/')
+        self.assertIsNone(report.email_sent_at)
+
+        self.login(self.admin)
+        self.assertIn(b'1 report emails have not been sent', self.client.get('/admin/reports').data)
+        self.mail.side_effect = None
+        self.assertEqual(self.client.post(f'/admin/reports/site/{report.id}/resend').status_code, 302)
+        self.assertIsNotNone(report.email_sent_at)

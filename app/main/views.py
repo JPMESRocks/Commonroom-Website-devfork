@@ -948,17 +948,7 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
 #given, the view function is registered to handle GET requests only.
 @main.route('/')
 def index():
-    form = PostForm()
-    reply_form = ReplyForm()
     all_tags = Tag.library_names()
-    preview_tags = [
-        tag.name for tag in Tag.query.join(Tag.users)
-        .filter(Tag.name.in_(all_tags))
-        .distinct()
-        .order_by(Tag.name.asc())
-        .limit(12)
-        .all()
-    ] or all_tags[:12]
     profile_label_choices = [("__none__", "No label")] + User.PROFILE_LABEL_CHOICES
     homepage_posts = (
         Post.query
@@ -1002,10 +992,7 @@ def index():
         current_time=datetime.now(timezone.utc),
         homepage_posts=homepage_posts,
         chat_preview_items=chat_preview_items,
-        form=form,
-        reply_form=reply_form,
         all_tags=all_tags,
-        preview_tags=preview_tags,
         profile_label_choices=profile_label_choices,
         checkin=_weekly_checkin_context(),
     )

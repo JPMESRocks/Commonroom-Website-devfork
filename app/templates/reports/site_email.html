@@ -1,0 +1,6 @@
+<h1>CommonRoom site abuse report #{{ report.id }}</h1>
+<p>Reported by: {{ report.reporter_username or 'Visitor' }}{% if report.reporter_id %} (user #{{ report.reporter_id }}){% endif %}</p>
+<p>Page: {{ report.page_path }}</p>
+<p>Reported at: {{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</p>
+<p><a href="{{ report_url }}#reported-content">Open the report (admin sign-in required)</a></p>
+<p>The submitted text is available on the protected admin page.</p>

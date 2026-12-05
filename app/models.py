@@ -772,6 +772,17 @@ class ContentReport(db.Model):
     )
 
 
+class SiteAbuseReport(db.Model):
+    __tablename__ = 'site_abuse_reports'
+    id = db.Column(db.Integer, primary_key=True)
+    message = db.Column(db.Text, nullable=False)
+    page_path = db.Column(db.String(255), nullable=False)
+    reporter_id = db.Column(db.Integer, nullable=True)
+    reporter_username = db.Column(db.String(64), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    email_sent_at = db.Column(db.DateTime, nullable=True)
+
+
 class NotificationRead(db.Model):
     __tablename__ = 'notification_reads'
     id = db.Column(db.Integer, primary_key=True)

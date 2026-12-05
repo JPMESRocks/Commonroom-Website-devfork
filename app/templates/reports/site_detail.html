@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Site abuse report #{{ report.id }} · Admin{% endblock %}
+{% block page_content %}
+<main class="report-admin">
+  <a href="{{ url_for('reports.index') }}">← All reports</a>
+  <h1>Site abuse report #{{ report.id }}</h1>
+  <p>Reported by <strong>{{ report.reporter_username or 'Visitor' }}</strong>{% if report.reporter_id %} (user #{{ report.reporter_id }}){% endif %}.</p>
+  <p>Page: {{ report.page_path }}.</p>
+  <p>Reported at {{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC.</p>
+  <h2>Report as submitted</h2>
+  <div id="reported-content" class="report-body">{{ report.message }}</div>
+  {% if report.email_sent_at %}
+  <p>Email sent at {{ report.email_sent_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC.</p>
+  {% else %}
+  <p>The report is saved, but its email has not been sent.</p>
+  <form method="post" action="{{ url_for('reports.site_resend', report_id=report.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-default">Retry email</button>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}

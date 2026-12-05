@@ -20,7 +20,7 @@
         <form method="post" action="{{ url_for('main.weekly_checkin') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="choice" value="{{ value }}">
-          <input type="hidden" name="next" value="{{ url_for('main.public_checkin') }}">
+          <input type="hidden" name="next" value="{{ checkin_return_url|default(url_for('main.public_checkin')) }}">
           <button type="submit" class="weekly-checkin-choice{% if request.args.get('choice') == value %} is-suggested-choice{% endif %}">
             <img src="{{ url_for('static', filename=checkin.images[value]) }}" alt="{{ label }}">
             <span class="weekly-checkin-choice-label">{{ label }}</span>
