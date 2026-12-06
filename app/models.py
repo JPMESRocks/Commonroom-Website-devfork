@@ -797,9 +797,20 @@ class WeeklyCheckInResponse(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     week_key = db.Column(db.String(16), nullable=False, index=True)
     choice = db.Column(db.String(32), nullable=False)
+    answer = db.Column(db.String(120), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
     visitor_token = db.Column(db.String(64), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class WellbeingPulseResponse(db.Model):
+    __tablename__ = 'wellbeing_pulse_responses'
+    id = db.Column(db.Integer, primary_key=True)
+    value = db.Column(db.Integer, nullable=False)
+    response_day = db.Column(db.String(10), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    visitor_token = db.Column(db.String(64), nullable=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
 
 
 class SundayCheckInResponse(db.Model):

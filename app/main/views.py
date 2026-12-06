@@ -1,4 +1,5 @@
 import csv
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from io import StringIO
@@ -29,6 +30,7 @@ from ..models import (
     PostThreadSubscription,
     PostThreadVisit,
     WeeklyCheckInResponse,
+    WellbeingPulseResponse,
     SundayCheckInResponse,
     ProfileNudgeEvent,
     VisitPurposeSurveyEvent,
@@ -44,6 +46,7 @@ from app.decorators import admin_required, permission_required
 from ..models import Permission
 from ..email import send_email
 from ..security import is_safe_local_redirect_target
+from ..checkin_wordcloud import group_checkin_answers
 from ..admin_demo import is_admin_demo_mode, set_admin_demo_mode
 from ..notifications import mark_post_thread_visited, unread_reply_threads_for_user
 
@@ -995,6 +998,7 @@ def index():
         all_tags=all_tags,
         profile_label_choices=profile_label_choices,
         checkin=_weekly_checkin_context(),
+        wellbeing=_wellbeing_context(),
     )
 
 
@@ -1007,7 +1011,10 @@ def public_checkin():
     )
 
 
-CHECKIN_CHOICES = [
+CHECKIN_CHOICES = [('free_text', 'Open answers')]
+CHECKIN_QUESTION = "What's taking up more time than it should this week?"
+CHECKIN_MAX_ANSWER_LENGTH = 120
+CHECKIN_LEGACY_CHOICES = [
     ('plan_fight', 'Fight the deadline'),
     ('plan_best', 'Do my best'),
     ('plan_awesome', 'Declare victory early'),
@@ -1015,18 +1022,6 @@ CHECKIN_CHOICES = [
     ('plan_sideeye', 'Side-eye my to-do list'),
     ('plan_nap', 'Nap first'),
     ('plan_vibes', 'Follow the vibes'),
-]
-CHECKIN_QUESTION = "What's your very scientific plan for this week?"
-CHECKIN_IMAGES = {
-    'plan_fight': 'sunday-checkin-dogs/dog-4.png',
-    'plan_best': 'sunday-checkin-dogs/dog-2.png',
-    'plan_awesome': 'sunday-checkin-dogs/dog-1.png',
-    'plan_smile': 'sunday-checkin-dogs/dog-7.png',
-    'plan_sideeye': 'sunday-checkin-dogs/dog-3.png',
-    'plan_nap': 'sunday-checkin-dogs/dog-5.png',
-    'plan_vibes': 'sunday-checkin-dogs/dog-6.png',
-}
-CHECKIN_LEGACY_CHOICES = [
     ('cat_1', 'Angry and ready to fight'),
     ('cat_2', 'Doing my best'),
     ('cat_3', 'Awesome'),
@@ -1044,36 +1039,92 @@ CHECKIN_LEGACY_CHOICES = [
     ('lonely', 'Lonely'),
 ]
 
+WELLBEING_QUESTION = "Overall, how have you been feeling lately?"
+WELLBEING_CHOICES = [
+    (1, 'Very poorly'),
+    (2, 'Poorly'),
+    (3, 'Okay'),
+    (4, 'Well'),
+    (5, 'Very well'),
+]
+
+
+def _wellbeing_context():
+    response_day = datetime.now(timezone.utc).date().isoformat()
+    token = session.get('wellbeing_visitor_token')
+    if not token:
+        session['wellbeing_visitor_token'] = uuid4().hex
+        token = session['wellbeing_visitor_token']
+    if current_user.is_authenticated:
+        response = WellbeingPulseResponse.query.filter_by(
+            response_day=response_day,
+            user_id=current_user.id,
+        ).order_by(WellbeingPulseResponse.created_at.desc()).first()
+    else:
+        response = WellbeingPulseResponse.query.filter_by(
+            response_day=response_day,
+            visitor_token=token,
+        ).order_by(WellbeingPulseResponse.created_at.desc()).first()
+    return {
+        'question': WELLBEING_QUESTION,
+        'choices': WELLBEING_CHOICES,
+        'value': response.value if response else None,
+        'answered': response is not None,
+    }
+
+
+@main.route('/wellbeing-pulse', methods=['POST'])
+def wellbeing_pulse():
+    try:
+        value = int(request.form.get('value', ''))
+    except (TypeError, ValueError):
+        abort(400)
+    if value not in dict(WELLBEING_CHOICES):
+        abort(400)
+    response_day = datetime.now(timezone.utc).date().isoformat()
+    token = session.setdefault('wellbeing_visitor_token', uuid4().hex)
+    if current_user.is_authenticated:
+        response = WellbeingPulseResponse.query.filter_by(
+            response_day=response_day,
+            user_id=current_user.id,
+        ).order_by(WellbeingPulseResponse.created_at.desc()).first()
+    else:
+        response = WellbeingPulseResponse.query.filter_by(
+            response_day=response_day,
+            visitor_token=token,
+        ).order_by(WellbeingPulseResponse.created_at.desc()).first()
+    if response:
+        response.value = value
+        response.created_at = datetime.now(timezone.utc)
+    else:
+        db.session.add(WellbeingPulseResponse(
+            value=value,
+            response_day=response_day,
+            user_id=current_user.id if current_user.is_authenticated else None,
+            visitor_token=None if current_user.is_authenticated else token,
+        ))
+    db.session.commit()
+    return redirect(url_for('main.index', _anchor='wellbeing-pulse'))
+
 
 def _weekly_checkin_week_key(now=None):
     """Keep this poll separate from earlier check-ins in the same Sunday week."""
     now = now or datetime.now(timezone.utc)
     sunday = now.date() - timedelta(days=(now.weekday() + 1) % 7)
-    return f's2-{sunday.isoformat()}'
-
-
-def _weekly_checkin_week_keys(now=None):
-    """Only responses to the current question count toward this poll."""
-    return (_weekly_checkin_week_key(now),)
+    return f's3-{sunday.isoformat()}'
 
 
 def _weekly_checkin_context():
     week_key = _weekly_checkin_week_key()
-    week_keys = _weekly_checkin_week_keys()
-    rows = WeeklyCheckInResponse.query.filter(WeeklyCheckInResponse.week_key.in_(week_keys)).all()
-    counts = {key: 0 for key, _ in CHECKIN_CHOICES}
-    for row in rows:
-        if row.choice in counts: counts[row.choice] += 1
+    rows = WeeklyCheckInResponse.query.filter_by(week_key=week_key, choice='free_text').order_by(WeeklyCheckInResponse.id.desc()).all()
+    answers = [row.answer for row in rows if row.answer]
     token = session.get('checkin_visitor_token')
     if not token:
         session['checkin_visitor_token'] = uuid4().hex
         token = session['checkin_visitor_token']
-    answered = WeeklyCheckInResponse.query.filter(
-        WeeklyCheckInResponse.week_key.in_(week_keys),
-        WeeklyCheckInResponse.user_id == (current_user.id if current_user.is_authenticated else None),
-        WeeklyCheckInResponse.visitor_token == (None if current_user.is_authenticated else token),
-    ).first() is not None
-    total = sum(counts.values())
+    own_row = next((row for row in rows if (
+        row.user_id == current_user.id if current_user.is_authenticated else row.visitor_token == token
+    )), None)
     sunday_post = Post.query.filter(
         Post.is_starter.is_(True),
         Post.parent_id.is_(None),
@@ -1082,11 +1133,11 @@ def _weekly_checkin_context():
     return {
         'week_key': week_key,
         'question': CHECKIN_QUESTION,
-        'choices': CHECKIN_CHOICES,
-        'images': CHECKIN_IMAGES,
-        'counts': counts,
-        'total': total,
-        'answered': answered,
+        'bubbles': group_checkin_answers(answers),
+        'answers': answers,
+        'total': len(answers),
+        'answer': own_row.answer if own_row else '',
+        'answered': own_row is not None,
         'post_url': (url_for('main.post') + f'#post-{sunday_post.id}') if sunday_post else None,
     }
 
@@ -1101,7 +1152,11 @@ def _build_weekly_checkin_admin_stats(first_bucket_start):
         week['logged_in' if row.user_id is not None else 'visitors'] += 1
         week['counts'][row.choice] = week['counts'].get(row.choice, 0) + 1
     weeks = list(grouped.values())[:12]
-    return {'choices': analytics_choices, 'weeks': weeks, 'latest': weeks[0] if weeks else None}
+    latest = weeks[0] if weeks else None
+    latest_bubbles = group_checkin_answers(
+        [row.answer for row in rows if latest and row.week_key == latest['week_key'] and row.answer]
+    )
+    return {'choices': analytics_choices, 'weeks': weeks, 'latest': latest, 'latest_bubbles': latest_bubbles}
 
 def _build_sunday_post_admin_stats(first_bucket_start):
     posts = Post.query.filter(Post.is_starter.is_(True), Post.body.ilike('%Sunday Check-in%'), Post.timestamp >= first_bucket_start).order_by(Post.timestamp.desc()).all()
@@ -1116,26 +1171,29 @@ def _build_sunday_post_admin_stats(first_bucket_start):
 
 @main.route('/weekly-checkin', methods=['POST'])
 def weekly_checkin():
-    choice = request.form.get('choice')
-    if choice not in dict(CHECKIN_CHOICES): abort(400)
+    raw_answer = request.form.get('answer', '')
+    answer = ' '.join(raw_answer.split())
+    if not 2 <= len(answer) <= CHECKIN_MAX_ANSWER_LENGTH or not re.search(r'\w', answer, re.UNICODE):
+        abort(400)
+    if re.search(r'https?://|www\.|\b\S+@\S+\.\S+', answer, re.IGNORECASE):
+        abort(400)
     week_key = _weekly_checkin_week_key()
-    week_keys = _weekly_checkin_week_keys()
     token = session.setdefault('checkin_visitor_token', uuid4().hex)
-    query = {'week_key': week_key, 'choice': choice}
     if current_user.is_authenticated:
-        existing = WeeklyCheckInResponse.query.filter(
-            WeeklyCheckInResponse.week_key.in_(week_keys),
-            WeeklyCheckInResponse.user_id == current_user.id,
-        ).first()
+        existing = WeeklyCheckInResponse.query.filter_by(week_key=week_key, user_id=current_user.id).first()
     else:
-        existing = WeeklyCheckInResponse.query.filter(
-            WeeklyCheckInResponse.week_key.in_(week_keys),
-            WeeklyCheckInResponse.visitor_token == token,
-        ).first()
-    if existing: existing.choice = choice
-    else: db.session.add(WeeklyCheckInResponse(**query, user_id=current_user.id if current_user.is_authenticated else None, visitor_token=None if current_user.is_authenticated else token))
+        existing = WeeklyCheckInResponse.query.filter_by(week_key=week_key, visitor_token=token).first()
+    if existing:
+        existing.answer = answer
+    else:
+        db.session.add(WeeklyCheckInResponse(
+            week_key=week_key, choice='free_text', answer=answer,
+            user_id=current_user.id if current_user.is_authenticated else None,
+            visitor_token=None if current_user.is_authenticated else token,
+        ))
     db.session.commit()
-    return redirect(request.form.get('next') or url_for('main.index'))
+    next_url = request.form.get('next')
+    return redirect(next_url if is_safe_local_redirect_target(next_url) else url_for('main.public_checkin'))
 
 
 SUNDAY_CHECKIN_QUESTIONS = {

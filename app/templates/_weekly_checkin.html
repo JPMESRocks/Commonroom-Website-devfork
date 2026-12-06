@@ -1,36 +1,29 @@
-{% set is_preview = checkin_preview|default(false) %}
-<section id="{{ checkin_id|default('weekly-checkin') }}" class="weekly-checkin{% if is_preview %} weekly-checkin-preview{% endif %}" aria-labelledby="{{ checkin_id|default('weekly-checkin') }}-title">
+<section id="{{ checkin_id|default('weekly-checkin') }}" class="weekly-checkin weekly-checkin-wordcloud" aria-labelledby="{{ checkin_id|default('weekly-checkin') }}-title">
   <div class="weekly-checkin-heading">
-    <img src="https://api.dicebear.com/9.x/thumbs/svg?seed=weekly-check-in&amp;size=64" alt="Anonymous check-in avatar">
     <div>
       <span class="weekly-checkin-kicker">SUNDAY CHECK-IN</span>
       <h2 id="{{ checkin_id|default('weekly-checkin') }}-title">{{ checkin.question }}</h2>
-      <p>Answer anonymously.</p>
+      <p>Share a short answer. It appears publicly without your name, so please leave out names and contact details.</p>
     </div>
   </div>
-  <div class="weekly-checkin-choices weekly-checkin-cat-choices">
-    {% for value, label in checkin.choices %}
-      {% if is_preview %}
-        <a class="weekly-checkin-choice" href="{{ url_for('main.public_checkin', choice=value, _anchor='weekly-checkin') }}">
-          <img src="{{ url_for('static', filename=checkin.images[value]) }}" alt="{{ label }}">
-          <span class="weekly-checkin-choice-label">{{ label }}</span>
-          <span class="weekly-checkin-choice-result"><i><b style="width: {{ (checkin.counts[value] / checkin.total * 100) if checkin.total else 0 }}%;"></b></i><small>{{ checkin.counts[value] }}</small></span>
-        </a>
-      {% else %}
-        <form method="post" action="{{ url_for('main.weekly_checkin') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="choice" value="{{ value }}">
-          <input type="hidden" name="next" value="{{ checkin_return_url|default(url_for('main.public_checkin')) }}">
-          <button type="submit" class="weekly-checkin-choice{% if request.args.get('choice') == value %} is-suggested-choice{% endif %}">
-            <img src="{{ url_for('static', filename=checkin.images[value]) }}" alt="{{ label }}">
-            <span class="weekly-checkin-choice-label">{{ label }}</span>
-            <span class="weekly-checkin-choice-result"><i><b style="width: {{ (checkin.counts[value] / checkin.total * 100) if checkin.total else 0 }}%;"></b></i><small>{{ checkin.counts[value] }}</small></span>
-          </button>
-        </form>
-      {% endif %}
+  {% if checkin.answered %}<p class="weekly-checkin-saved" role="status">Your answer is in the cloud. You can change it anytime this week.</p>{% endif %}
+  <form class="weekly-checkin-answer-form" method="post" action="{{ url_for('main.weekly_checkin') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ checkin_return_url|default(url_for('main.public_checkin', _anchor='weekly-checkin')) }}">
+    <label class="sr-only" for="{{ checkin_id|default('weekly-checkin') }}-answer">Your answer</label>
+    <input id="{{ checkin_id|default('weekly-checkin') }}-answer" name="answer" type="text" value="{{ checkin.answer }}" placeholder="e.g. exercise sheets" maxlength="120" minlength="2" autocomplete="off" required>
+    <button type="submit">{{ 'Update answer' if checkin.answered else 'Add answer' }}</button>
+  </form>
+  <div class="weekly-checkin-cloud-heading"><h3>What others said</h3><span>{{ checkin.total }} {{ 'answer' if checkin.total == 1 else 'answers' }}</span></div>
+  {% if checkin.bubbles %}
+  <div class="weekly-checkin-cloud" role="list" aria-label="Grouped student answers">
+    {% for bubble in checkin.bubbles %}
+      <div class="weekly-checkin-bubble" role="listitem" style="--bubble-font-size:{{ bubble.font_size }}px" aria-label="{{ bubble.label }}: {{ bubble.count }} {{ 'answer' if bubble.count == 1 else 'answers' }}">
+        <span>{{ bubble.label }}</span><small aria-hidden="true">{{ bubble.count }}</small>
+      </div>
     {% endfor %}
   </div>
-  {% if not is_preview %}
-    <a href="{{ checkin.post_url or url_for('main.post') }}">Want to say more? Join the conversation &rarr;</a>
-  {% endif %}
+  <details class="weekly-checkin-all-answers"><summary>See every original answer</summary><ul>{% for answer in checkin.answers %}<li>{{ answer }}</li>{% endfor %}</ul></details>
+  {% else %}<p class="weekly-checkin-empty">Be the first to answer this week.</p>{% endif %}
+  <a href="{{ checkin.post_url or url_for('main.post') }}">Want to say more? Join the conversation &rarr;</a>
 </section>

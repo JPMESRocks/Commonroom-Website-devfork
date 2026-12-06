@@ -3,27 +3,201 @@
   width:min(1140px,calc(100vw - 36px));
 }
 
-.room-dashboard-grid.landing-feature-list {
-  height:clamp(748px,calc(100vh - 150px),820px);
-  min-height:748px;
-  grid-template-rows:minmax(390px,1.1fr) minmax(340px,.9fr);
+.room-dashboard-heading .room-dashboard-open-source {
+  display:inline-block;
+  max-width:100%;
+  padding:8px 17px;
+  border:1px solid #e7ced4;
+  border-radius:999px;
+  background:#fff3f5;
+  box-shadow:0 4px 14px rgba(107,38,50,.07);
+  color:#71334a;
+  font:700 clamp(13px,1.35vw,15px)/1.35 Arial,sans-serif;
+  letter-spacing:.01em;
 }
 
-.room-dashboard-grid > .room-tile.landing-feature-item {
+.wellbeing-pulse-card {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  align-self:flex-start;
+  box-sizing:border-box;
+  min-height:0;
+  height:auto;
+  width:fit-content;
+  max-width:100%;
+  margin:0 auto 14px;
+  padding:10px 14px;
+  border:1px solid #dec9b9;
+  border-radius:18px;
+  background:#fff9f1;
+  box-shadow:0 6px 16px rgba(81,48,38,.08);
+}
+.wellbeing-pulse-copy { min-width:0; text-align:left; }
+.wellbeing-pulse-kicker { color:#8a3f61; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.wellbeing-pulse-card h2 { margin:2px 0 1px; color:#4b3030; font-family:Georgia,serif; font-size:clamp(17px,1.8vw,22px); line-height:1.1; }
+.wellbeing-pulse-card p { margin:0; color:#75685d; font-size:12px; line-height:1.35; }
+.wellbeing-pulse-options { display:flex; flex:0 0 auto; flex-wrap:wrap; justify-content:flex-start; gap:6px; margin:0; }
+.wellbeing-pulse-option { padding:8px 10px; border:1px solid #dfc8c0; border-radius:999px; background:#fffdf9; color:#68464a; cursor:pointer; font-size:12px; line-height:1.1; white-space:nowrap; }
+.wellbeing-pulse-option:hover,.wellbeing-pulse-option:focus-visible,.wellbeing-pulse-option.is-selected { border-color:#9d6374; background:#f1dfe5; color:#5b2e3b; outline:none; }
+.wellbeing-pulse-thanks { flex:0 0 100%; color:#6f895e; font-size:11px; }
+
+@media (max-width:760px) {
+  .wellbeing-pulse-card { align-items:stretch; flex-direction:column; width:100%; gap:10px; margin-bottom:14px; padding:13px; }
+  .wellbeing-pulse-options { justify-content:flex-start; }
+  .wellbeing-pulse-option { flex:1 1 auto; min-width:0; padding:8px 7px; font-size:11px; }
+}
+
+html.dark-mode .wellbeing-pulse-card { border-color:#705954; background:#332923; }
+html.dark-mode .wellbeing-pulse-card h2 { color:#f4e7df; }
+html.dark-mode .wellbeing-pulse-card p { color:#d2c4b8; }
+html.dark-mode .wellbeing-pulse-option { border-color:#705954; background:#42332e; color:#f2d9cf; }
+html.dark-mode .wellbeing-pulse-option:hover,html.dark-mode .wellbeing-pulse-option:focus-visible,html.dark-mode .wellbeing-pulse-option.is-selected { background:#67485b; color:#fff0f2; }
+
+.room-dashboard-grid.landing-feature-list {
+  grid-template-rows:auto;
+  grid-template-areas:"left welcome right";
+  height:auto;
+  min-height:560px;
+  align-items:center;
+}
+
+.room-feature-column {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:20px;
+  align-self:center;
+  transition:gap .28s ease;
+}
+.room-feature-column:has(> .room-tile[open]) { gap:26px; }
+.room-feature-column-left { grid-area:left; }
+.room-feature-column-right { grid-area:right; }
+.room-dashboard-grid .room-tile-community { grid-area:community; }
+.room-dashboard-grid .room-tile-tags { grid-area:tags; }
+.room-dashboard-grid .room-tile-checkin { grid-area:checkin; }
+.room-dashboard-grid .room-tile-chat { grid-area:chat; }
+
+@media (min-width:1001px) {
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] { height:390px; }
+  .room-dashboard-grid .room-feature-column > .room-tile-chat.landing-feature-item[open] { height:340px; }
+  .room-dashboard-grid .room-feature-column > .room-tile-checkin.landing-feature-item[open] { height:430px; }
+}
+
+@media (min-width:1001px) {
+  .room-dashboard-grid > .room-welcome.landing-room-welcome {
+    height:auto;
+    min-height:560px;
+    align-self:center;
+    padding:24px 22px;
+  }
+  .room-dashboard-grid .room-welcome-avatar { width:112px; height:112px; margin-bottom:14px; }
+  .room-dashboard-grid .room-welcome h2 { margin:10px 0; font-size:clamp(30px,2.7vw,36px); }
+  .room-dashboard-grid .room-welcome p { font-size:15px; line-height:1.4; }
+  .room-dashboard-grid .room-welcome .landing-room-primary-action { margin-top:18px; }
+  .room-dashboard-grid .room-welcome .landing-room-secondary-action { margin-top:11px; }
+  .room-dashboard-grid .room-welcome .room-welcome-help-link { margin-top:8px; }
+}
+
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item {
+  display:flex;
   position:relative;
   z-index:0;
-  gap:12px;
+  width:100%;
+  box-sizing:border-box;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  height:126px;
+  min-height:126px;
   padding:16px 18px;
   overflow:hidden;
-  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+  border:1px solid #dec9b9;
+  border-radius:23px;
+  background:#fff9f1;
+  box-shadow:0 8px 20px rgba(81,48,38,.1);
+  color:#452d2a;
+  opacity:1;
+  cursor:pointer;
+  transform:none;
+  transition:height .28s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
 }
 
-.room-dashboard-grid > .room-tile.landing-feature-item:hover,
-.room-dashboard-grid > .room-tile.landing-feature-item:focus-within {
+.room-dashboard-grid .room-feature-column > .room-tile-community.landing-feature-item {
+  border-color:#ead8d3;
+  background:#fff5f2;
+}
+.room-dashboard-grid .room-feature-column > .room-tile-tags.landing-feature-item {
+  border-color:#d9e6e9;
+  background:#f3f9fa;
+}
+.room-dashboard-grid .room-feature-column > .room-tile-checkin.landing-feature-item {
+  border-color:#e4e4d4;
+  background:#f8f9f1;
+}
+.room-dashboard-grid .room-feature-column > .room-tile-chat.landing-feature-item {
+  border-color:#e5dbe9;
+  background:#f9f5fb;
+}
+
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] {
+  display:block;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+  cursor:default;
+}
+
+.room-tile-summary {
+  display:flex;
+  flex:1 1 auto;
+  align-items:center;
+  min-height:0;
+  list-style:none;
+  cursor:pointer;
+}
+.room-tile-summary::-webkit-details-marker { display:none; }
+.room-tile-summary::marker { content:""; }
+.room-tile-summary:focus-visible { outline:2px solid #843e57; outline-offset:5px; border-radius:6px; }
+.room-dashboard-grid .room-tile-summary .room-tile-heading { display:flex; align-items:center; width:100%; }
+.room-dashboard-grid .room-tile-summary .room-tile-heading > div:last-child { min-width:0; }
+.room-dashboard-grid .room-tile:not([open]) .room-tile-icon { display:none; }
+.room-dashboard-grid .room-tile[open] .room-tile-summary { flex:none; align-items:flex-start; }
+.room-tile-content { display:flex; flex:1 1 auto; flex-direction:column; gap:12px; min-width:0; min-height:0; cursor:default; }
+.room-tile:not([open]) > .room-tile-content { display:none; }
+.room-dashboard-grid .room-feature-column > .room-tile[open] > .room-tile-content {
+  overflow:visible;
+}
+.room-dashboard-grid .room-feature-column > .room-tile[open] > .room-tile-content > :is(.room-post-feed,.room-tag-widget,.room-checkin-content,.room-chat-feed) {
+  height:auto;
+  max-height:none;
+  flex:0 0 auto;
+  overflow:visible;
+}
+
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item:hover,
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item:focus-within,
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item.is-scroll-highlight,
+.room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] {
   z-index:2;
   border-color:#bf9c91;
   box-shadow:0 20px 38px rgba(81,48,38,.18);
   transform:translateY(-3px) scale(1.025);
+}
+html.dark-mode .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item { border-color:#705954; background:#332923; color:#f2e7df; }
+html.dark-mode .room-dashboard-heading .room-dashboard-open-source {
+  border-color:#76545f;
+  background:#47333b;
+  color:#f4dce4;
+  box-shadow:0 4px 14px rgba(0,0,0,.16);
+}
+html.dark-mode .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item:is(:hover,:focus-within,.is-scroll-highlight,[open]) {
+  border-color:#9c7180;
+  box-shadow:0 20px 38px rgba(0,0,0,.3);
 }
 
 .room-dashboard-grid .room-tile-heading { flex:none; }
@@ -193,6 +367,15 @@
 .room-checkin-content .weekly-checkin-choice-label { font-size:11px; line-height:1.15; }
 .room-checkin-content .weekly-checkin-choice-result { grid-column:1 / -1; }
 .room-checkin-content .weekly-checkin > a { font-size:11px; }
+.room-checkin-content .weekly-checkin-wordcloud .weekly-checkin-heading { margin-bottom:9px; }
+.room-checkin-content .weekly-checkin-answer-form { gap:6px; }
+.room-checkin-content .weekly-checkin-answer-form input { padding:8px 9px; font-size:12px; }
+.room-checkin-content .weekly-checkin-answer-form button { padding:8px 10px; font-size:11px; }
+.room-checkin-content .weekly-checkin-cloud-heading { margin:14px 0 7px; }
+.room-checkin-content .weekly-checkin-cloud-heading h3 { font-size:14px; }
+.room-checkin-content .weekly-checkin-cloud { min-height:70px; gap:6px; padding:10px 7px; }
+.room-checkin-content .weekly-checkin-bubble { max-width:100%; padding:6px 9px; font-size:min(22px,var(--bubble-font-size)); }
+.room-checkin-content .weekly-checkin-all-answers { font-size:11px; }
 
 .room-dashboard-grid .room-chat-feed.chat-conversation-list { gap:8px; }
 .room-dashboard-grid .room-chat-feed > .chat-conversation-card,
@@ -223,6 +406,15 @@
 .room-dashboard-grid .room-welcome-privacy span,
 .room-dashboard-grid .room-welcome-privacy a { display:block; }
 .room-dashboard-grid .room-welcome-privacy a { margin-top:4px; }
+.room-dashboard-grid .room-welcome-identity,
+.room-dashboard-grid .room-welcome-details {
+  display:flex;
+  width:100%;
+  min-width:0;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+}
 
 html.dark-mode .room-tile-footer-link,
 html.dark-mode .room-dashboard-grid .room-chat-open.room-tile-footer-link,
@@ -232,22 +424,56 @@ html.dark-mode .room-tag-suggestions button { border-color:#705954; background:#
 html.dark-mode .room-tag-suggestions button[aria-pressed="true"] { border-color:#f2c4d5; background:#843e57; color:#fff; }
 
 @media (max-width:1000px) {
+  .room-feature-column { display:contents; }
   .room-dashboard-grid.landing-feature-list {
     grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:auto minmax(440px,auto) minmax(400px,auto);
+    grid-template-rows:auto auto auto;
     grid-template-areas:"welcome welcome" "community tags" "checkin chat";
     height:auto;
     min-height:0;
     gap:14px;
   }
   .room-dashboard-grid > .room-welcome.landing-room-welcome { height:auto; }
-  .room-dashboard-grid > .room-tile.landing-feature-item { height:440px; padding:15px; }
-  .room-dashboard-grid > .room-tile-checkin,
-  .room-dashboard-grid > .room-tile-chat { height:400px; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item { align-self:start; height:126px; min-height:126px; padding:15px; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] { height:440px; min-height:0; }
+  .room-dashboard-grid .room-feature-column > .room-tile-checkin.landing-feature-item[open],
+  .room-dashboard-grid .room-feature-column > .room-tile-chat.landing-feature-item[open] { height:400px; }
+
+  .room-dashboard-grid > .room-welcome.landing-room-welcome {
+    display:grid;
+    grid-template-columns:minmax(0,240px) minmax(0,440px);
+    align-items:center;
+    justify-content:center;
+    column-gap:32px;
+    padding:24px 20px;
+    text-align:center;
+  }
+  .room-dashboard-grid .room-welcome-avatar { width:90px; height:90px; margin:0 0 10px; }
+  .room-dashboard-grid .room-welcome-kicker { font-size:12px; }
+  .room-dashboard-grid .room-welcome h2 { max-width:100%; margin:6px 0 0; font-size:clamp(25px,3vw,30px); overflow-wrap:normal; text-align:center; }
+  .room-dashboard-grid .room-welcome p { max-width:100%; margin:0; font-size:15px; line-height:1.35; text-align:center; }
+  .room-dashboard-grid .room-welcome .landing-room-primary-action {
+    box-sizing:border-box;
+    width:auto;
+    max-width:100%;
+    min-height:0;
+    margin-top:14px;
+    padding:10px 18px;
+    font-size:14px;
+  }
+  .room-dashboard-grid .room-welcome .landing-room-secondary-action,
+  .room-dashboard-grid .room-welcome .room-welcome-help-link {
+    margin-top:9px;
+    font-size:13px;
+  }
+  .room-dashboard-grid .room-welcome .room-welcome-privacy { max-width:100%; margin-top:12px !important; font-size:12px !important; }
 }
 
 @media (max-width:650px) {
+  .quick-feedback { top:auto; bottom:16px; transform:none; }
+  .quick-feedback-panel { top:auto; bottom:0; transform:none; }
   .landing-feature-page.room-dashboard { left:50%; width:min(520px,calc(100vw - 24px)); margin:0; transform:translateX(-50%); }
+  .room-dashboard-heading .room-dashboard-open-source { padding:7px 12px; font-size:12px; }
   .room-dashboard-title-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 9px; }
   .room-dashboard-title-row h1 { grid-column:auto; }
   .room-dashboard-title-row .room-dashboard-mode { grid-column:auto; margin:0; }
@@ -257,11 +483,20 @@ html.dark-mode .room-tag-suggestions button[aria-pressed="true"] { border-color:
     grid-template-areas:"welcome" "community" "tags" "checkin" "chat";
     gap:16px;
   }
-  .room-dashboard-grid > .room-welcome.landing-room-welcome { height:auto; }
-  .room-dashboard-grid > .room-tile.landing-feature-item { height:390px; min-height:0; padding:16px; }
-  .room-dashboard-grid > .room-tile.room-tile-tags.landing-feature-item { height:470px; }
-  .room-dashboard-grid > .room-tile.room-tile-checkin.landing-feature-item { height:430px; }
-  .room-dashboard-grid > .room-tile.room-tile-chat.landing-feature-item { height:350px; }
+  .room-dashboard-grid > .room-welcome.landing-room-welcome { grid-template-columns:minmax(0,100px) minmax(0,1fr); column-gap:10px; height:auto; padding:14px 12px; }
+  .room-dashboard-grid .room-welcome-avatar { width:56px; height:56px; margin-bottom:7px; }
+  .room-dashboard-grid .room-welcome-kicker { font-size:10px; }
+  .room-dashboard-grid .room-welcome h2 { margin-top:4px; font-size:19px; line-height:1.1; }
+  .room-dashboard-grid .room-welcome p { font-size:13px; }
+  .room-dashboard-grid .room-welcome .landing-room-primary-action { margin-top:10px; padding:8px 10px; font-size:12px; }
+  .room-dashboard-grid .room-welcome .landing-room-secondary-action,
+  .room-dashboard-grid .room-welcome .room-welcome-help-link { margin-top:5px; font-size:12px; }
+  .room-dashboard-grid .room-welcome .room-welcome-privacy { margin-top:9px !important; font-size:11px !important; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item { height:108px; min-height:108px; padding:16px; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] { height:390px; min-height:0; }
+  .room-dashboard-grid .room-feature-column > .room-tile.room-tile-tags.landing-feature-item[open] { height:470px; }
+  .room-dashboard-grid .room-feature-column > .room-tile.room-tile-checkin.landing-feature-item[open] { height:430px; }
+  .room-dashboard-grid .room-feature-column > .room-tile.room-tile-chat.landing-feature-item[open] { height:350px; }
   .room-dashboard-grid .room-tile-heading { display:flex; gap:9px; }
   .room-dashboard-grid .room-tile-icon { width:32px; height:32px; flex-basis:32px; font-size:21px; }
   .room-dashboard-grid .room-tile-heading h2 { font-size:23px; }
@@ -269,10 +504,12 @@ html.dark-mode .room-tag-suggestions button[aria-pressed="true"] { border-color:
 }
 
 @media (hover:none) {
-  .room-dashboard-grid > .room-tile.landing-feature-item:hover,
-  .room-dashboard-grid > .room-tile.landing-feature-item:focus-within { transform:none; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item:hover,
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item:focus-within,
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item[open] { transform:none; }
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .room-dashboard-grid > .room-tile.landing-feature-item { transition:none; }
+  .room-feature-column { transition:none; }
+  .room-dashboard-grid .room-feature-column > .room-tile.landing-feature-item { transition:none; }
 }

@@ -19,10 +19,53 @@
     <p class="room-dashboard-open-source room-dashboard-header-note">Open source · Built by an ETH student for ETH students only</p>
   </header>
 
+  <section class="wellbeing-pulse-card" id="wellbeing-pulse" aria-labelledby="wellbeing-pulse-title">
+    <div class="wellbeing-pulse-copy">
+      <h2 id="wellbeing-pulse-title">{{ wellbeing.question }}</h2>
+      <p>Your answer helps us understand how students are doing over time.</p>
+    </div>
+    <form class="wellbeing-pulse-options" method="post" action="{{ url_for('main.wellbeing_pulse') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for value, label in wellbeing.choices %}
+        <button type="submit" name="value" value="{{ value }}" class="wellbeing-pulse-option{% if wellbeing.value == value %} is-selected{% endif %}">{{ label }}</button>
+      {% endfor %}
+    </form>
+    {% if wellbeing.answered %}<span class="wellbeing-pulse-thanks" role="status">Thanks — you can update your answer again tomorrow.</span>{% endif %}
+  </section>
+
   <section class="landing-feature-explorer room-dashboard-explorer" aria-label="Explore CommonRoom">
     <div class="landing-feature-list room-dashboard-grid" id="landing-room-features">
-      <article class="landing-feature-item room-tile room-tile-community" aria-labelledby="room-community-title">
-        <div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">♧</span><div><h2 id="room-community-title">Community</h2><p>Recent public posts from the student community.</p></div></div>
+      <article class="landing-room-welcome room-welcome" aria-labelledby="landing-room-welcome-title">
+        <div class="room-welcome-identity">
+          <img class="room-welcome-avatar{% if not current_user.is_authenticated %} is-example-avatar{% endif %}" src="{{ display_avatar_url(current_user, 180) if current_user.is_authenticated else 'https://api.dicebear.com/9.x/thumbs/svg?seed=quiet-nebula-4318&size=180' }}" alt="{{ current_user.username ~ ' avatar' if current_user.is_authenticated else 'Example anonymous avatar' }}">
+          {% if current_user.is_authenticated %}
+          <span class="room-welcome-kicker">Your personal room</span>
+          <h2 id="landing-room-welcome-title">{{ current_user.username }}</h2>
+          {% else %}
+          <span class="room-welcome-kicker">Visitor mode</span>
+          <h2 id="landing-room-welcome-title">Your room is waiting</h2>
+          {% endif %}
+        </div>
+        <div class="room-welcome-details">
+          {% if current_user.is_authenticated %}
+          <p>Share what is on your mind and discover people who understand.</p>
+          <a class="landing-room-primary-action" href="{{ url_for('main.user', username=current_user.username) }}">Open my profile</a>
+          <a class="landing-room-secondary-action" href="{{ url_for('main.post') }}">Explore the community</a>
+          <a class="room-welcome-help-link" href="{{ url_for('main.onboarding') }}">How CommonRoom works</a>
+          {% else %}
+          <p><strong>No profile yet.</strong> Look around first. When you are ready, create your anonymous room.</p>
+          <a class="landing-room-primary-action" href="{{ url_for('auth.login', next=url_for('main.index')) }}">Create my anonymous room</a>
+          <a class="landing-room-secondary-action" href="{{ url_for('main.post') }}">Explore first</a>
+          <a class="room-welcome-help-link" href="{{ url_for('main.onboarding') }}">How CommonRoom works</a>
+          {% endif %}
+          <p class="room-welcome-privacy"><span>Your public profile stays anonymous.</span><a href="{{ url_for('main.data_and_privacy') }}">How privacy works</a></p>
+        </div>
+      </article>
+
+      <div class="room-feature-column room-feature-column-left">
+      <details class="landing-feature-item room-tile room-tile-community" aria-labelledby="room-community-title">
+        <summary class="room-tile-summary"><div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">♧</span><div><h2 id="room-community-title">Community</h2><p>Recent public posts from the student community.</p></div></div></summary>
+        <div class="room-tile-content">
         <ul class="posts post-page-list room-post-feed">
           {% for post in homepage_posts %}
           <li class="post{% if post.is_starter %} post-starter{% endif %}">
@@ -44,10 +87,24 @@
           {% else %}<li class="room-empty-posts">The first shared thoughts will appear here.</li>{% endfor %}
         </ul>
         <a class="room-tile-footer-link" href="{{ url_for('main.post') }}">Explore the community →</a>
-      </article>
+        </div>
+      </details>
 
-      <article class="landing-feature-item room-tile room-tile-tags" aria-labelledby="room-tags-title">
-        <div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">⌕</span><div><h2 id="room-tags-title">Tag search</h2><p>Find people through shared experiences.</p></div></div>
+      <details id="room-checkin" class="landing-feature-item room-tile room-tile-checkin" aria-labelledby="room-checkin-title">
+        <summary class="room-tile-summary"><div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">☼</span><div><h2 id="room-checkin-title">Sunday Check-in</h2><p>One anonymous question for this week.</p></div></div></summary>
+        <div class="room-tile-content">
+        <div class="room-checkin-content">
+          {% with checkin_id='room-weekly-checkin', checkin_return_url=url_for('main.index', _anchor='room-checkin') %}{% include '_weekly_checkin.html' %}{% endwith %}
+        </div>
+        <a class="room-tile-footer-link" href="{{ checkin_href }}">Open Sunday Check-in →</a>
+        </div>
+      </details>
+      </div>
+
+      <div class="room-feature-column room-feature-column-right">
+      <details class="landing-feature-item room-tile room-tile-tags" aria-labelledby="room-tags-title">
+        <summary class="room-tile-summary"><div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">⌕</span><div><h2 id="room-tags-title">Tag search</h2><p>Find people through shared experiences.</p></div></div></summary>
+        <div class="room-tile-content">
         <div class="tag-design-widget room-tag-widget" data-tag-widget="search" data-search-endpoint="{{ url_for('main.tag_search_api') }}" data-all-tags='{{ all_tags|tojson }}' data-profile-preview="false" data-can-request-chat="{{ 'true' if current_user.is_authenticated else 'false' }}">
           <div class="tag-main-column">
             <div class="form-group">
@@ -81,38 +138,12 @@
           </div>
         </div>
         <a class="room-tile-footer-link" href="{{ url_for('main.tag_search') }}">Open Tagsearch →</a>
-      </article>
-
-      <article class="landing-room-welcome room-welcome" aria-labelledby="landing-room-welcome-title">
-        <img class="room-welcome-avatar{% if not current_user.is_authenticated %} is-example-avatar{% endif %}" src="{{ display_avatar_url(current_user, 180) if current_user.is_authenticated else 'https://api.dicebear.com/9.x/thumbs/svg?seed=quiet-nebula-4318&size=180' }}" alt="{{ current_user.username ~ ' avatar' if current_user.is_authenticated else 'Example anonymous avatar' }}">
-        {% if current_user.is_authenticated %}
-        <span class="room-welcome-kicker">Your personal room</span>
-        <h2 id="landing-room-welcome-title">{{ current_user.username }}</h2>
-        <p>Share what is on your mind and discover people who understand.</p>
-        <a class="landing-room-primary-action" href="{{ url_for('main.user', username=current_user.username) }}">Open my profile</a>
-        <a class="landing-room-secondary-action" href="{{ url_for('main.post') }}">Explore the community</a>
-        <a class="room-welcome-help-link" href="{{ url_for('main.onboarding') }}">How CommonRoom works</a>
-        {% else %}
-        <span class="room-welcome-kicker">Visitor mode</span>
-        <h2 id="landing-room-welcome-title">Your room is waiting</h2>
-        <p><strong>No profile yet.</strong> Look around first. When you are ready, create your anonymous room.</p>
-        <a class="landing-room-primary-action" href="{{ url_for('auth.login', next=url_for('main.index')) }}">Create my anonymous room</a>
-        <a class="landing-room-secondary-action" href="{{ url_for('main.post') }}">Explore first</a>
-        <a class="room-welcome-help-link" href="{{ url_for('main.onboarding') }}">How CommonRoom works</a>
-        {% endif %}
-        <p class="room-welcome-privacy"><span>Your public profile stays anonymous.</span><a href="{{ url_for('main.data_and_privacy') }}">How privacy works</a></p>
-      </article>
-
-      <article id="room-checkin" class="landing-feature-item room-tile room-tile-checkin" aria-labelledby="room-checkin-title">
-        <div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">☼</span><div><h2 id="room-checkin-title">Sunday Check-in</h2><p>One anonymous question for this week.</p></div></div>
-        <div class="room-checkin-content">
-          {% with checkin_id='room-weekly-checkin', checkin_return_url=url_for('main.index', _anchor='room-checkin') %}{% include '_weekly_checkin.html' %}{% endwith %}
         </div>
-        <a class="room-tile-footer-link" href="{{ checkin_href }}">Open Sunday Check-in →</a>
-      </article>
+      </details>
 
-      <article class="landing-feature-item room-tile room-tile-chat" aria-labelledby="room-chat-title">
-        <div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">✉</span><div><h2 id="room-chat-title">1:1 Chat</h2><p>Talk privately with someone who relates.</p></div></div>
+      <details class="landing-feature-item room-tile room-tile-chat" aria-labelledby="room-chat-title">
+        <summary class="room-tile-summary"><div class="room-tile-heading"><span class="room-tile-icon" aria-hidden="true">✉</span><div><h2 id="room-chat-title">1:1 Chat</h2><p>Talk privately with someone who relates.</p></div></div></summary>
+        <div class="room-tile-content">
         <ul class="chat-conversation-list room-chat-feed">
           {% if current_user.is_authenticated and chat_preview_items %}
           {% for item in chat_preview_items %}
@@ -145,7 +176,9 @@
           {% endif %}
         </ul>
         <a class="room-chat-open room-tile-footer-link" href="{{ chat_href }}">{% if current_user.is_authenticated %}Open chats →{% else %}Sign in to start a chat →{% endif %}</a>
-      </article>
+        </div>
+      </details>
+      </div>
     </div>
   </section>
 
@@ -250,6 +283,58 @@
   } catch (error) {
     openIntro();
   }
+})();
+
+(function () {
+  var tiles = Array.from(document.querySelectorAll('.room-dashboard-grid .room-feature-column > details.room-tile'));
+  if (!tiles.length) return;
+  var mobileView = window.matchMedia('(max-width: 1000px)');
+  var highlightScheduled = false;
+
+  function updateScrollHighlight() {
+    highlightScheduled = false;
+    tiles.forEach(function (tile) { tile.classList.remove('is-scroll-highlight'); });
+    if (!mobileView.matches || tiles.some(function (tile) { return tile.open; })) return;
+
+    var viewportCenter = window.innerHeight * 0.55;
+    var closestTile = null;
+    var closestDistance = Infinity;
+    tiles.forEach(function (tile) {
+      if (tile.open) return;
+      var bounds = tile.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+      var distance = Math.abs((bounds.top + bounds.bottom) / 2 - viewportCenter);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestTile = tile;
+      }
+    });
+    if (closestTile) closestTile.classList.add('is-scroll-highlight');
+  }
+
+  function scheduleScrollHighlight() {
+    if (highlightScheduled) return;
+    highlightScheduled = true;
+    window.requestAnimationFrame(updateScrollHighlight);
+  }
+
+  tiles.forEach(function (tile) {
+    tile.addEventListener('toggle', function () {
+      if (tile.open) {
+        tiles.forEach(function (other) {
+          if (other !== tile) other.open = false;
+        });
+      }
+      scheduleScrollHighlight();
+    });
+  });
+
+  if (window.location.hash === '#room-checkin') {
+    document.getElementById('room-checkin').open = true;
+  }
+  window.addEventListener('scroll', scheduleScrollHighlight, { passive: true });
+  window.addEventListener('resize', scheduleScrollHighlight);
+  scheduleScrollHighlight();
 })();
 
 </script>
