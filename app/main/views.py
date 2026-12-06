@@ -919,6 +919,7 @@ def _build_analytics_snapshot(selected_range, segment_key=None, stacked_acquisit
         "previous_analytics": previous_analytics,
     }
     snapshot.update(_build_content_stats(visit_timeline["first_bucket_start"]))
+    snapshot['wellbeing_pulse_stats'] = _build_wellbeing_pulse_admin_stats(visit_timeline["first_bucket_start"])
     snapshot['weekly_checkin_stats'] = _build_weekly_checkin_admin_stats(visit_timeline["first_bucket_start"])
     snapshot['sunday_post_stats'] = _build_sunday_post_admin_stats(visit_timeline["first_bucket_start"])
     snapshot['visit_purpose_survey_stats'] = _build_visit_purpose_survey_stats(visit_timeline["first_bucket_start"])
@@ -1040,6 +1041,7 @@ CHECKIN_LEGACY_CHOICES = [
 ]
 
 WELLBEING_QUESTION = "Overall, how have you been feeling lately?"
+WELLBEING_SESSION_COOKIE = 'commonroom_wellbeing_answered'
 WELLBEING_CHOICES = [
     (1, 'Very poorly'),
     (2, 'Poorly'),
@@ -1049,7 +1051,45 @@ WELLBEING_CHOICES = [
 ]
 
 
+def _build_wellbeing_pulse_admin_stats(first_bucket_start):
+    counts = {
+        segment: {value: 0 for value, _ in WELLBEING_CHOICES}
+        for segment in ('logged_in', 'visitors', 'total')
+    }
+    rows = db.session.query(
+        WellbeingPulseResponse.value,
+        WellbeingPulseResponse.user_id.isnot(None),
+        func.count(WellbeingPulseResponse.id),
+    ).filter(
+        WellbeingPulseResponse.created_at >= first_bucket_start
+    ).group_by(
+        WellbeingPulseResponse.value,
+        WellbeingPulseResponse.user_id.isnot(None),
+    ).all()
+    for value, is_logged_in, count in rows:
+        if value not in counts['total']:
+            continue
+        counts['logged_in' if is_logged_in else 'visitors'][value] += count
+        counts['total'][value] += count
+    segments = []
+    for key, label in (('logged_in', 'Signed-in users'), ('visitors', 'Visitors'), ('total', 'All responses')):
+        total = sum(counts[key].values())
+        segments.append({
+            'key': key,
+            'label': label,
+            'total': total,
+            'choices': [
+                {'value': value, 'label': choice_label, 'count': counts[key][value],
+                 'share': round(counts[key][value] / total * 100, 1) if total else 0}
+                for value, choice_label in WELLBEING_CHOICES
+            ],
+        })
+    return {'segments': segments}
+
+
 def _wellbeing_context():
+    if request.cookies.get(WELLBEING_SESSION_COOKIE) == '1':
+        return {'show': False}
     response_day = datetime.now(timezone.utc).date().isoformat()
     token = session.get('wellbeing_visitor_token')
     if not token:
@@ -1066,6 +1106,7 @@ def _wellbeing_context():
             visitor_token=token,
         ).order_by(WellbeingPulseResponse.created_at.desc()).first()
     return {
+        'show': True,
         'question': WELLBEING_QUESTION,
         'choices': WELLBEING_CHOICES,
         'value': response.value if response else None,
@@ -1104,7 +1145,13 @@ def wellbeing_pulse():
             visitor_token=None if current_user.is_authenticated else token,
         ))
     db.session.commit()
-    return redirect(url_for('main.index', _anchor='wellbeing-pulse'))
+    response = redirect(url_for('main.index'))
+    response.set_cookie(
+        WELLBEING_SESSION_COOKIE, '1', path='/', httponly=True,
+        secure=current_app.config.get('SESSION_COOKIE_SECURE', False),
+        samesite='Lax',
+    )
+    return response
 
 
 def _weekly_checkin_week_key(now=None):

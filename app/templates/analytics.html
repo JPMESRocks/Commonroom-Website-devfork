@@ -63,7 +63,7 @@
 
   <div class="analytics-view-tabs" role="tablist" aria-label="Analytics views">
     <button type="button" class="is-active" role="tab" aria-selected="true" aria-controls="analytics-overview" data-analytics-tab="overview">Overview</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-checkin" data-analytics-tab="checkin">Weekly check-ins</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="analytics-checkin" data-analytics-tab="checkin">Check-ins</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-visit-purpose" data-analytics-tab="visit-purpose">Visit reasons</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-post-feedback" data-analytics-tab="post-feedback">Post feedback</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="analytics-onboarding-feedback" data-analytics-tab="onboarding-feedback">Onboarding feedback</button>
@@ -756,7 +756,25 @@
     </div>
   </section>
   <section id="analytics-checkin" class="analytics-view-panel" role="tabpanel" data-analytics-panel="checkin" hidden>
-    <div class="analytics-section-heading"><div><span>WEEKLY CHECK-IN</span><h2>How is the community arriving?</h2></div><p>Anonymous totals, split between logged-in profiles and visitors.</p></div>
+    <div class="analytics-section-heading"><div><span>DAILY WELLBEING PULSE</span><h2>How have students been feeling?</h2></div><p>Answers in the selected period. Visitor answers move to the signed-in group after login.</p></div>
+    <div class="analytics-wellbeing-grid">
+      {% for segment in wellbeing_pulse_stats.segments %}
+      <article class="analytics-breakdown-card" aria-label="{{ segment.label }} wellbeing answers">
+        <span class="analytics-card-kicker">{{ segment.label|upper }}</span>
+        <h3>{{ segment.total }} {{ 'answer' if segment.total == 1 else 'answers' }}</h3>
+        <div class="analytics-ranking">
+          {% for choice in segment.choices %}
+          <div class="analytics-ranking-row">
+            <span>{{ choice.label }}</span>
+            <div aria-hidden="true"><i style="width: {{ choice.share }}%;"></i></div>
+            <strong>{{ choice.count }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    <div class="analytics-section-heading analytics-heading-spaced"><div><span>WEEKLY CHECK-IN</span><h2>How is the community arriving?</h2></div><p>Anonymous totals, split between logged-in profiles and visitors.</p></div>
     {% if sunday_post_stats %}
     <article class="analytics-breakdown-card"><span class="analytics-card-kicker">SUNDAY CHECK-IN POSTS</span><h3>Responses by post</h3>
       {% set all_post_responses = sunday_post_stats|map(attribute='total')|sum %}

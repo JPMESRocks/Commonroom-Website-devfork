@@ -8,7 +8,7 @@ from flask import current_app
 from flask_login import login_user, login_required, logout_user, current_user
 from sqlalchemy.exc import IntegrityError
 from . import auth     #importiert auth object aus __init__.py
-from ..models import User, LoginEvent, WeeklyCheckInResponse, PageVisit
+from ..models import User, LoginEvent, WeeklyCheckInResponse, WellbeingPulseResponse, PageVisit
 from .forms import LoginForm, OIDCLinkAccountForm, OIDCProfileForm, RegistrationForm, ChangePasswordForm, ChangeEmailForm, ResetForm, EmailForm, canonicalize_eth_email
 from .. import db, oauth
 from ..email import send_email
@@ -38,6 +38,7 @@ def _login_with_demo_mode(user, remember=False):
     session.pop('profile_nudge_dismissed', None)
     session.pop('profile_nudge_shown', None)
     _claim_anonymous_checkins(user)
+    _claim_anonymous_wellbeing_pulses(user)
     session.permanent = True
     activate_admin_demo_mode(user)
     complete_auth_funnel(user)
@@ -85,6 +86,30 @@ def _claim_anonymous_checkins(user):
             row.visitor_token = None
     db.session.commit()
     session.pop('checkin_visitor_token', None)
+
+
+def _claim_anonymous_wellbeing_pulses(user):
+    token = session.get('wellbeing_visitor_token')
+    if not token:
+        return
+    anonymous_rows = WellbeingPulseResponse.query.filter_by(
+        visitor_token=token, user_id=None
+    ).order_by(WellbeingPulseResponse.created_at.asc()).all()
+    for row in anonymous_rows:
+        existing = WellbeingPulseResponse.query.filter_by(
+            response_day=row.response_day, user_id=user.id
+        ).order_by(WellbeingPulseResponse.created_at.desc()).first()
+        if existing is None:
+            row.user_id = user.id
+            row.visitor_token = None
+        else:
+            if row.created_at.replace(tzinfo=timezone.utc) > existing.created_at.replace(tzinfo=timezone.utc):
+                existing.value = row.value
+                existing.created_at = row.created_at
+            db.session.delete(row)
+    if anonymous_rows:
+        db.session.commit()
+    session.pop('wellbeing_visitor_token', None)
 
 
 def _login_name(user):

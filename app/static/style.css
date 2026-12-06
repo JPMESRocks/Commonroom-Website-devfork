@@ -317,6 +317,25 @@ html {
   margin-top: 16px;
 }
 
+.analytics-wellbeing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.analytics-wellbeing-grid .analytics-ranking {
+  padding: 0;
+  border: 0;
+}
+
+.analytics-wellbeing-grid .analytics-ranking-row {
+  grid-template-columns: minmax(84px, 1fr) minmax(50px, 1.4fr) 30px;
+}
+
+.analytics-wellbeing-grid .analytics-ranking-row > div > i {
+  min-width: 0;
+}
+
 .analytics-breakdown-card {
   min-width: 0;
   padding: 20px;
@@ -698,6 +717,12 @@ html.dark-mode .analytics-vmp-link a {
   color: #e0b2aa;
 }
 
+@media (max-width: 1100px) {
+  .analytics-wellbeing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .analytics-dashboard-header {
     align-items: flex-start;
@@ -713,7 +738,8 @@ html.dark-mode .analytics-vmp-link a {
   .analytics-metric-grid,
   .analytics-split-grid,
   .analytics-content-grid,
-  .analytics-journey-grid {
+  .analytics-journey-grid,
+  .analytics-wellbeing-grid {
     grid-template-columns: 1fr;
   }
 

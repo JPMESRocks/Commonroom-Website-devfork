@@ -19,6 +19,7 @@
     <p class="room-dashboard-open-source room-dashboard-header-note">Open source · Built by an ETH student for ETH students only</p>
   </header>
 
+  {% if wellbeing.show %}
   <section class="wellbeing-pulse-card" id="wellbeing-pulse" aria-labelledby="wellbeing-pulse-title">
     <div class="wellbeing-pulse-copy">
       <h2 id="wellbeing-pulse-title">{{ wellbeing.question }}</h2>
@@ -30,8 +31,8 @@
         <button type="submit" name="value" value="{{ value }}" class="wellbeing-pulse-option{% if wellbeing.value == value %} is-selected{% endif %}">{{ label }}</button>
       {% endfor %}
     </form>
-    {% if wellbeing.answered %}<span class="wellbeing-pulse-thanks" role="status">Thanks — you can update your answer again tomorrow.</span>{% endif %}
   </section>
+  {% endif %}
 
   <section class="landing-feature-explorer room-dashboard-explorer" aria-label="Explore CommonRoom">
     <div class="landing-feature-list room-dashboard-grid" id="landing-room-features">
